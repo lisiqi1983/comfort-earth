@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>全球体感舒适度 3D 地形地球 · 体感 · 旅游 · 宜居</title>
+  <link rel="canonical" href="https://comfortearth.org/">
+  <meta name="description" content="Explore outdoor thermal comfort across 12,140 urban centres. Compare cities, seasons and your own comfort range on a 3D globe.">
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="styles.css">
+  <meta name="theme-color" content="#07121e">
+  <link rel="stylesheet" href="explorer.css">
+</head>
+<body>
+<header>
+  <button id="brandHome" class="brand" aria-label="Comfort Earth">
+    <img width="40" height="40" src="icon.svg" alt=""><span>Comfort <em>Earth</em></span>
+  </button>
+  <div class="finder">
+    <span data-icon="search"></span>
+    <input type="search" id="find" role="combobox" aria-controls="suggestions" aria-expanded="false" autocomplete="off" spellcheck="false" placeholder="搜索全球城市">
+    <kbd>/</kbd><button id="clearFind" hidden data-icon="close"></button>
+    <div id="suggestions" role="listbox" hidden></div>
+  </div>
+  <div class="header-mid">
+    <div class="bookmarks" id="bookmarks">
+      <button data-fly="globe" data-i18n="bookmark.globe">全球全景</button>
+      <button data-fly="yunnan" data-i18n="bookmark.yunnan">🏔️ 横断山脉</button>
+      <button data-fly="andes" data-i18n="bookmark.andes">⛰️ 安第斯·基多</button>
+      <button data-fly="alps" data-i18n="bookmark.alps">🗻 阿尔卑斯山</button>
+      <button data-fly="socal" data-i18n="bookmark.socal">🏖️ 加州海岸</button>
+    </div>
+  </div>
+
+  <div class="header-right">
+    <span class="badge-pill" id="dataModeBadge" data-i18n-title="badge.title" data-i18n="badge.loading">加载中…</span>
+    <button type="button" id="btnCompareOpen" class="cmp-open-btn" data-i18n-title="cmp.openTitle">
+      <span data-icon="compare"></span><span data-i18n="cmp.openBtn">⚖️ 城市对比</span>
+      <span class="cmp-badge" id="compareCountBadge">0</span>
+    </button>
+    <div class="language"><span data-icon="language"></span><select id="langSelect" class="lang-select" data-i18n-aria="aria.lang" aria-label="切换语言">
+      <option value="zh-Hans">简体中文</option>
+      <option value="zh-Hant">繁體中文</option>
+      <option value="en">English</option>
+      <option value="es">Español</option>
+      <option value="fr">Français</option>
+      <option value="de">Deutsch</option>
+      <option value="ja">日本語</option>
+      <option value="ko">한국어</option>
+      <option value="ar">العربية</option>
+      <option value="pt">Português</option>
+      <option value="ru">Русский</option>
+    </select>
+    </div><button id="btnMethod" data-icon="info" data-i18n-aria="btn.method" data-i18n-title="btn.method"></button>
+  </div>
+</header>
+
+<div id="scenarios">    <div class="mode-top-wrap">
+      <div class="seg mode-top" id="modeSwitch" role="tablist" data-i18n-aria="mode.aria" aria-label="评估场景">
+        <button data-mode="thermal" class="on" role="tab" aria-selected="true" ><span data-icon="thermal"></span><span data-i18n="mode.thermal"></span></button>
+        <button data-mode="travel" role="tab" aria-selected="false" ><span data-icon="travel"></span><span data-i18n="mode.travel"></span></button>
+        <button data-mode="livable" role="tab" aria-selected="false" ><span data-icon="livable"></span><span data-i18n="mode.livable"></span></button>
+      </div>
+    </div>
+
+</div>
+<div id="backdrop" hidden></div>
+<main id="stage">
+  <div id="waiting" role="status"><div class="orbit"></div><span data-ui="loading">正在绘制地球…</span></div>
+  <canvas id="stars"></canvas>
+  <canvas id="glCanvas" tabindex="0" data-i18n-aria="canvas.aria" aria-label="3D 地球：左键拖动旋转，右键或 Shift+左键倾斜俯仰，滚轮缩放"></canvas>
+  <canvas id="overlay"></canvas>
+
+  <!-- Unified Left Dock: Scenario Tabs -> Sub-Tabs (Parameters | 3D View) -> Clean Progressive Disclosure -->
+  <aside id="leftDock" class="glass dock-shell">
+    <div class="panel-head">
+      <span data-icon="tune"></span><span data-i18n="dock.leftTitle">🎛️ 评估场景与参数</span>
+      <div class="head-actions">
+        <button class="mini-btn" id="btnResetParams" data-i18n="btn.reset" data-i18n-title="btn.resetTitle">重置</button>
+        <button class="mini-btn" id="toggleLeft" data-i18n="btn.collapse">收起</button>
+      </div>
+    </div>
+
+    <div class="dock-tabs">
+      <div class="seg" id="leftTabSwitch" style="width:100%">
+        <button data-tab="config" class="on" data-i18n="tab.config">⚙️ 评估配置</button>
+        <button data-tab="visual" data-i18n="tab.visual">🏔️ 3D 视觉</button>
+      </div>
+    </div>
+
+    <div class="dock-body">
+      <!-- Tab 1: Clean Scenario Scoring Parameters -->
+      <div id="tabConfig">
+        <div id="modeHint" class="mode-hint"></div>
+
+        <!-- Method sub-switch for Travel & Livable -->
+        <div id="methodWrap" hidden style="margin-bottom:8px">
+          <div class="seg" id="methodSwitch" style="width:100%">
+            <button type="button" data-method="comfort" class="on" data-i18n="method.comfort" data-i18n-tip="method.comfortTip">全天体感</button>
+            <button type="button" data-method="windows" data-i18n="method.windows" data-i18n-tip="method.windowsTip">出门机会</button>
+          </div>
+        </div>
+
+        <!-- Mode Presets -->
+        <div id="thermalPresets" class="preset-row">
+          <button data-preset="standard" class="on" data-i18n="preset.th.standard">标准 9–26°C</button>
+          <button data-preset="li13" data-i18n="preset.th.li13">李博士 13–26°C</button>
+          <button data-preset="warm" data-i18n="preset.th.warm">偏暖</button>
+          <button data-preset="cool" data-i18n="preset.th.cool">偏凉</button>
+          <button data-preset="winter" data-i18n="preset.th.winter">避寒 12–2月</button>
+          <button data-preset="summer" data-i18n="preset.th.summer">避暑 6–8月</button>
+        </div>
+        <div id="travelPresets" class="preset-row" hidden>
+          <button data-tpreset="official" class="on" data-i18n="preset.tr.official">旅游默认</button>
+          <button data-tpreset="spring" data-i18n="preset.tr.spring">春游 3–5月</button>
+          <button data-tpreset="summer" data-i18n="preset.tr.summer">避暑 7–8月</button>
+          <button data-tpreset="autumn" data-i18n="preset.tr.autumn">金秋 9–11月</button>
+          <button data-tpreset="winter" data-i18n="preset.tr.winter">避寒 12–2月</button>
+        </div>
+        <div id="livablePresets" class="preset-row" hidden>
+          <button data-lpreset="official" class="on" data-i18n="preset.lv.official">宜居默认</button>
+          <button data-lpreset="cleanair" data-i18n="preset.lv.cleanair">洁净空气优先</button>
+          <button data-lpreset="hotnights" data-i18n="preset.lv.hotnights">怕闷热夜</button>
+          <button data-lpreset="tough" data-i18n="preset.lv.tough">忌严寒短板</button>
+          <button data-lpreset="noalt" data-i18n="preset.lv.noalt">忽略海拔</button>
+        </div>
+
+        <!-- Core 1: Dual Temperature Band + Inline Unit -->
+        <div class="dual-slider">
+          <div class="dual-head">
+            <span data-i18n="lbl.band">舒适 UTCI 温度带</span>
+            <div class="dual-right">
+              <b id="bandReadout">9–26 °C</b>
+              <div class="seg unit-seg">
+                <button data-unit="C" class="on">°C</button>
+                <button data-unit="F">°F</button>
+              </div>
+            </div>
+          </div>
+          <div class="dual-track">
+            <div class="rail"></div>
+            <div class="fill" id="bandFill"></div>
+            <input type="range" id="rangeLow" min="6" max="30" step="0.5" value="9" data-i18n-aria="aria.bandLo" aria-label="舒适下限">
+            <input type="range" id="rangeHigh" min="6" max="30" step="0.5" value="26" data-i18n-aria="aria.bandHi" aria-label="舒适上限">
+          </div>
+        </div>
+
+        <!-- Core 2: Months & Season Playback -->
+        <div class="field-row" id="monthRow">
+          <label id="lblMonths" data-i18n="lbl.months">时段月份</label>
+          <div class="month-bar">
+            <select id="selStartM" data-i18n-aria="aria.startM" aria-label="起始月份"></select>
+            <span>–</span>
+            <select id="selEndM" data-i18n-aria="aria.endM" aria-label="结束月份"></select>
+            <button class="play-btn" id="btnPlayMonths" data-i18n="btn.playSeasons" data-i18n-title="btn.playSeasonsTitle">▶ 四季</button>
+          </div>
+        </div>
+
+        <!-- Core 3 (Thermal only): Year span -->
+        <div class="field-row" id="yearRow">
+          <label for="selYears" data-i18n="lbl.years">年份窗口</label>
+          <select id="selYears" data-i18n-aria="aria.years" aria-label="年份范围">
+            <option value="2006-2025" data-i18n="opt.years.all">2006–2025（20年）</option>
+            <option value="2021-2025" data-i18n="opt.years.recent5">2021–2025（近5年）</option>
+            <option value="2016-2025" data-i18n="opt.years.recent10">2016–2025（近10年）</option>
+            <option value="2016-2020">2016–2020</option>
+            <option value="2011-2015">2011–2015</option>
+            <option value="2006-2010">2006–2010</option>
+            <option value="2006-2015" data-i18n="opt.years.first10">2006–2015（前10年）</option>
+          </select>
+        </div>
+
+        <!-- Mode Primary Controls (up to 2 scenario-defining controls placed here cleanly) -->
+        <div id="primarySlot"></div>
+
+        <!-- Collapsible Advanced Accordion (secondary parameters stay tucked neatly) -->
+        <details id="advConfig" class="adv-accordion">
+          <summary>
+            <span data-i18n="adv.title">🎛️ 进阶参数</span>
+            <span id="advSummary" class="adv-pill">默认校准</span>
+          </summary>
+          <div id="advSlot" class="adv-body">
+            <!-- Outing Window Controls -->
+            <div class="field-row" id="rowDuration">
+              <label for="selDuration" data-i18n="lbl.duration">连续出门时长</label>
+              <select id="selDuration">
+                <option value="0" data-i18n="opt.dur.0">综合（2/3/4小时等权）</option>
+                <option value="2" data-i18n="opt.dur.2">2 小时短途</option>
+                <option value="3" data-i18n="opt.dur.3">3 小时半日</option>
+                <option value="4" data-i18n="opt.dur.4">4 小时整段</option>
+              </select>
+            </div>
+            <div class="field-row" id="rowRainRule">
+              <label for="selRainRule" data-i18n="lbl.rainRule">降雨容忍规则</label>
+              <select id="selRainRule">
+                <option value="shower" data-i18n="opt.rain.shower">阵雨可容忍</option>
+                <option value="dry" data-i18n="opt.rain.dry">严格无雨（&lt;0.1mm/h）</option>
+                <option value="light" data-i18n="opt.rain.light">小雨也能走（&lt;0.5mm/h）</option>
+                <option value="off" data-i18n="opt.rain.off">忽略降雨（纯热窗）</option>
+              </select>
+            </div>
+            <div class="field-row" id="rowClock">
+              <label for="selClock" data-i18n="lbl.clock">活动时段范围</label>
+              <select id="selClock">
+                <option value="activity" data-i18n="opt.clock.activity">07:00–22:00 活动时钟</option>
+                <option value="daylight" data-i18n="opt.clock.daylight">仅日照白天</option>
+              </select>
+            </div>
+
+            <!-- Whole-day Comfort Rain Controls -->
+            <div class="field-row" id="rowTiming">
+              <label for="selTiming" data-i18n="lbl.timing">每日选时弹性</label>
+              <select id="selTiming">
+                <option value="free" data-i18n="opt.timing.free">自由挑全天最佳 4h</option>
+                <option value="flex" data-i18n="opt.timing.flex">半固定计划（±2h）</option>
+              </select>
+            </div>
+            <div class="field-row" id="rowRoutineBadge">
+              <label data-i18n="lbl.routineWin">降雨暴露窗口</label>
+              <span class="sub-tag" data-i18n="tag.routineWin">07:00–22:00 常住暴露</span>
+            </div>
+            <div class="field-row" id="rowRainW">
+              <label for="rangeRainW"><span data-i18n="lbl.rainW">冷放大雨罚</span> <b id="rainWVal">1.0×</b></label>
+              <input class="single" type="range" id="rangeRainW" min="0" max="2" step="0.1" value="1">
+            </div>
+
+            <!-- Shared Environment Factors -->
+            <div class="field-row" id="rowAirW">
+              <label for="rangeAirW"><span data-i18n="lbl.airW">空气 PM2.5 权重</span> <b id="airWVal">0%</b></label>
+              <input class="single" type="range" id="rangeAirW" min="0" max="40" step="5" value="0">
+            </div>
+            <div class="field-row" id="rowAltExp">
+              <label for="selAltExp" data-i18n="lbl.altExp">高海拔适应衰减</label>
+              <select id="selAltExp">
+                <option value="0" data-i18n="opt.altExp.0">忽略（F⁰ 无海拔惩罚）</option>
+                <option value="1" data-i18n="opt.altExp.1">旅游标准（F¹ 单次幂）</option>
+                <option value="2" data-i18n="opt.altExp.2">宜居标准（F² 平方衰减）</option>
+                <option value="3" data-i18n="opt.altExp.3">极敏感（F³ 严苛限制）</option>
+              </select>
+            </div>
+            <div class="field-row" id="rowAltStart">
+              <label for="selAltStart" data-i18n="lbl.altStart">海拔起算阈值</label>
+              <select id="selAltStart">
+                <option value="1500" data-i18n="opt.altStart.1500">1,500 m（敏感）</option>
+                <option value="2000" selected data-i18n="opt.altStart.2000">2,000 m</option>
+                <option value="2500" data-i18n="opt.altStart.2500">2,500 m（宽松）</option>
+                <option value="3000" data-i18n="opt.altStart.3000">3,000 m（纯高原线）</option>
+              </select>
+            </div>
+
+            <!-- Thermal Curve Tuning Group -->
+            <div id="thermalAdvGroup">
+              <div class="field-row">
+                <label for="selSlope" data-i18n="lbl.slope">冷端斜率</label>
+                <select id="selSlope">
+                  <option value="standard" data-i18n="opt.slope.standard">标准（-40°C 线）</option>
+                  <option value="steep" data-i18n="opt.slope.steep">陡峭（李博士 -27°C）</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label for="rangeCw"><span data-i18n="lbl.cw">怕冷权重</span> <b id="cwVal">1.0×</b></label>
+                <input class="single" type="range" id="rangeCw" min="0.5" max="2.5" step="0.1" value="1">
+              </div>
+              <div class="field-row">
+                <label for="rangeHw"><span data-i18n="lbl.hw">怕热权重</span> <b id="hwVal">1.0×</b></label>
+                <input class="single" type="range" id="rangeHw" min="0.5" max="2.5" step="0.1" value="1">
+              </div>
+            </div>
+
+            <!-- Livable Tolerance Modifiers -->
+            <div id="livableTolGroup" class="sub-divider">
+              <div class="field-row">
+                <label for="rangeToughW"><span data-i18n="lbl.toughW">最难熬3个月权重</span> <b id="toughWVal">0%</b></label>
+                <input class="single" type="range" id="rangeToughW" min="0" max="50" step="5" value="0">
+              </div>
+              <div class="field-row">
+                <label for="rangeHotNW"><span data-i18n="lbl.hotNW">25°C 闷热夜权重</span> <b id="hotNWVal">0.0×</b></label>
+                <input class="single" type="range" id="rangeHotNW" min="0" max="2" step="0.2" value="0">
+              </div>
+              <div class="field-row">
+                <label for="rangeDryW"><span data-i18n="lbl.dryW">干燥 RH&lt;30% 权重</span> <b id="dryWVal">0.0×</b></label>
+                <input class="single" type="range" id="rangeDryW" min="0" max="2" step="0.2" value="0">
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- Tab 2: 3D Relief & Shader Controls -->
+      <div id="tabVisual" hidden>
+        <div class="ctrl-title" style="margin-bottom:8px">
+          <span data-i18n="vis.title">3D 山体起伏与视觉调校</span>
+          <button class="mini-btn" id="btnResetView" data-i18n="vis.resetView">复位视角</button>
+        </div>
+        <div class="field-row">
+          <label for="selBasemap" data-i18n="lbl.basemap">底图样式</label>
+          <select id="selBasemap">
+
+            <option value="1" data-i18n="opt.base.1">暗色地形浮雕</option>
+            <option value="2" data-i18n="opt.base.2">NASA Blue Marble（离线）</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <label for="selLight" data-i18n="lbl.light">侧光浮雕</label>
+          <select id="selLight">
+            <option value="morning" data-i18n="opt.light.morning">清晨西侧光（强立体）</option>
+            <option value="afternoon" data-i18n="opt.light.afternoon">午后东侧光（强立体）</option>
+            <option value="soft" data-i18n="opt.light.soft">柔和顶光（传统）</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <label for="rangeExag"><span data-i18n="lbl.exag">山体起伏</span> <b id="exagVal">6.0×</b></label>
+          <input class="single" type="range" id="rangeExag" min="1" max="25" step="0.5" value="6">
+        </div>
+        <div class="field-row">
+          <label for="rangePitch"><span data-i18n="lbl.pitch">相机俯仰</span> <b id="pitchVal">12°</b></label>
+          <input class="single" type="range" id="rangePitch" min="0" max="72" step="1" value="12">
+        </div>
+        <div class="field-row">
+          <label for="rangeOpacity"><span data-i18n="lbl.opacity">热力透明度</span> <b id="opVal">76%</b></label>
+          <input class="single" type="range" id="rangeOpacity" min="0" max="100" step="2" value="76">
+        </div>
+        <div class="field-row">
+          <label for="rangeSpot"><span data-i18n="lbl.spot">仅点亮 ≥</span> <b id="spotVal">全部</b></label>
+          <input class="single" type="range" id="rangeSpot" min="0" max="96" step="2" value="0">
+        </div>
+        <div class="visual-toggles">
+          <button id="btnAutoExag" class="on" data-i18n="btn.autoExag" data-i18n-title="btn.autoExagTitle">远景强浮雕</button>
+          <button id="btnSmooth" class="on" data-i18n="btn.smooth">平滑表面</button>
+          <button id="btnHydro" class="on" data-i18n="btn.hydro">江河湖泊</button>
+          <button id="btnSnow" class="on" data-i18n="btn.snow">雪山冰川</button>
+          <button id="btnIsolines" data-i18n="btn.isolines">舒适度等分线</button>
+          <button id="btnAltPixel" data-i18n="btn.altPixel">像素级海拔坡面</button>
+          <button id="btnBorders0" class="on" data-i18n="btn.borders0">国界</button>
+          <button id="btnBorders1" class="on" data-i18n="btn.borders1">省界/州界</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Right City Ranking & Top-30% Zoning Panel -->
+  <aside id="rightDock" class="glass">
+    <div class="panel-head">
+      <span data-icon="ranks"></span><span id="rightPanelTitle">🏙️ 全球城市体感榜</span>
+      <div class="head-actions">
+        <button class="mini-btn" id="btnExport" data-i18n="btn.export">导出</button>
+        <button class="mini-btn" id="toggleRight" data-i18n="btn.collapse">收起</button>
+      </div>
+    </div>
+
+    <div class="rank-body">
+      <div class="rank-controls">
+        <div class="rank-top-row">
+          <div class="seg seg-compact" id="rankViewSwitch">
+            <button type="button" data-view="cities" class="on" data-i18n="view.cities">🏙️ 城市榜</button>
+            <button type="button" data-view="countries" data-i18n="view.countries">🌍 国家榜</button>
+          </div>
+          <button id="filterRanks" aria-expanded="false"><span data-icon="filter"></span><span data-ui="filters"></span></button><button type="button" class="mini-btn sort-btn" id="btnSortDir" data-i18n="btn.sortDesc" data-i18n-title="btn.sortTitle">↓ 高→低</button>
+          <button type="button" class="mini-btn vp-btn" id="btnViewportOnly" data-i18n="btn.viewport" data-i18n-title="btn.viewportTitle">📍 当前视窗</button>
+        </div>
+        <div class="geo-row">
+          <select id="selGeoRegion" data-i18n-aria="aria.geoRegion" aria-label="大洲/地区"></select>
+          <select id="selGeoCountry" data-i18n-aria="aria.geoCountry" aria-label="国家/地区"></select>
+        </div>
+        <div class="search-row">
+          <input type="search" id="citySearch" data-i18n-placeholder="search.placeholder" data-i18n-aria="search.placeholder" placeholder="搜索城市、英文名或国家…" autocomplete="off">
+          <select id="selScope" data-i18n-aria="aria.scope" aria-label="城市量级">
+          </select>
+        </div>
+        <div class="seg" id="cityRuleSwitch" style="width:100%">
+          <button data-rule="top30" data-i18n="rule.top30" data-i18n-title="rule.top30Title">前 30% 人口</button>
+          <button data-rule="all100" class="on" data-i18n="rule.all100" data-i18n-title="rule.all100Title">全城 100%</button>
+          <button data-rule="max" data-i18n="rule.max" data-i18n-title="rule.maxTitle">最高片区</button>
+        </div>
+      </div>
+
+      <div id="zoneDrawer" class="zone-drawer" hidden>
+        <div class="zone-drawer-head">
+          <b id="zoneDrawerTitle" data-i18n="zone.title">城市分区</b>
+          <button class="mini-btn" id="btnCloseZones" data-i18n="btn.close">关闭</button>
+        </div>
+        <div id="zoneSummaryLine" style="font-size:11px;color:var(--muted);margin-bottom:5px"></div>
+        <div class="zone-pills" id="zonePills"></div>
+      </div>
+
+      <div class="rank-head">
+        <span>#</span>
+        <span id="rankColTitle" data-i18n="rank.col.thermal">城市 · 人口核心区结构</span>
+        <span id="rankScoreCol">前30%分</span>
+      </div>
+      <div id="listSummary"></div><div id="rankRows"></div>
+      <div class="rank-foot">
+        <span id="rankCount">—</span>
+        <button class="mini-btn" id="btnMore" data-i18n="btn.more">加载更多</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Stage Camera Tools -->
+  <div id="miniSwitch"><button id="mobileFilter"><span data-icon="tune"></span><b id="mobileParams"></b></button>
+    <button id="mobileHome" data-icon="home" data-i18n-aria="aria.toolHome"></button></div>
+  <div class="stage-tools">
+    <button id="toolHome" data-i18n-title="tool.home" data-i18n-aria="aria.toolHome" aria-label="重置全球视角">🌐</button>
+    <button id="toolZoomIn" data-i18n-title="tool.zoomIn" data-i18n-aria="aria.toolZoomIn" aria-label="放大">+</button>
+    <button id="toolZoomOut" data-i18n-title="tool.zoomOut" data-i18n-aria="aria.toolZoomOut" aria-label="缩小">−</button>
+    <button id="toolTiltUp" data-i18n-title="tool.tilt" data-i18n-aria="aria.toolTilt" aria-label="切换俯仰角度">⛰️</button>
+    <button id="toolCompass" data-i18n-title="tool.compass" data-i18n-aria="aria.toolCompass" aria-label="指北重置航向">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+        <g id="compassNeedle">
+          <polygon points="12,3 15.6,12 12,10.4 8.4,12" fill="#f87171"/>
+          <polygon points="12,21 15.6,12 12,13.6 8.4,12" fill="#94a3b8"/>
+        </g>
+      </svg>
+    </button>
+    <button id="toolSpin" data-i18n-title="tool.spin" data-i18n-aria="aria.toolSpin" aria-label="自动旋转">↻</button>
+  </div>
+
+  <!-- Floating Seasonal Clock (Weekly Animation Time Readout) -->
+  <div id="hudTop">
+    <div id="seasonClock" class="glass season-clock" hidden aria-live="polite">
+      <span class="sc-dot" id="scDot"></span>
+      <span class="sc-date" id="scDate">1月1日 – 1月7日</span>
+      <span class="sc-week" id="scWeek">第 1 / 52 周</span>
+      <div class="sc-bar"><span id="scProgress"></span></div>
+    </div>
+  </div>
+
+  <!-- Bottom-Center Compact Legend (+ Compare Tray + 52-Week Seasonal Scrubber) -->
+  <div id="hudBottom">
+    <div class="glass compare-tray" id="compareTray" hidden>
+      <div class="cmp-tray-chips" id="compareTrayChips"></div>
+      <div class="cmp-tray-actions">
+        <button type="button" class="mini-btn cmp-tray-go" id="btnTrayCompare" data-i18n="cmp.openPanel">对比分析</button>
+        <button type="button" class="mini-btn" id="btnTrayClear" data-i18n="cmp.clear">清空</button>
+      </div>
+    </div>
+    <div class="glass week-bar" id="weekBar" hidden>
+      <button type="button" class="mini-btn week-play" id="btnWeekPlay" data-i18n-title="week.pauseTitle" data-i18n-aria="week.pauseTitle" aria-label="暂停/继续">⏸</button>
+      <button type="button" class="mini-btn week-speed" id="btnWeekSpeed" data-i18n-title="week.speedTitle" data-i18n-aria="week.speedTitle" aria-label="切换播放倍速">1×</button>
+      <span class="week-label" id="weekLabel">第 1 周 · 1月4日</span>
+      <div class="week-slider-wrap">
+        <input class="single" type="range" id="rangeWeek" min="1" max="52" step="1" value="1" data-i18n-aria="aria.weekSlider" aria-label="周次进度">
+        <div class="week-ticks"><span>1</span><span>4</span><span>7</span><span>10</span><span>12</span></div>
+      </div>
+      <button type="button" class="week-close" id="btnWeekClose" data-i18n-title="week.closeTitle" data-i18n-aria="week.closeTitle" aria-label="关闭周播放条">×</button>
+    </div>
+    <div class="glass hud-pill">
+      <div class="hud-legend">
+        <span class="hud-leg-title" id="legendLabel">舒适度评分</span>
+        <div class="hud-ramp-wrap">
+          <div class="ramp"></div>
+          <div class="legend-ticks"><span>0</span><span>50</span><span>75</span><span>90</span><span>100</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Click-Anywhere Climate DNA Card -->
+  <section id="dnaCard" class="glass" hidden>
+    <div class="dna-head">
+      <div>
+        <h3 id="dnaTitle" data-i18n="dna.titleDefault">位置评估</h3>
+        <small id="dnaSub">—</small>
+      </div>
+      <button class="dna-close" id="dnaClose" data-i18n-aria="btn.close" aria-label="关闭">×</button>
+    </div>
+    <div class="dna-kpis" id="dnaKpis"></div>
+    <div id="dnaLossWrap" class="dna-loss-wrap" hidden></div>
+    <div class="dna-chart-label">
+      <span data-i18n="dna.histTitle">UTCI 体感分布 &amp; 当前舒适窗</span>
+      <span id="dnaBandStat">—</span>
+    </div>
+    <canvas id="dnaHist" class="dna-canvas" width="316" height="62"></canvas>
+    <div class="dna-chart-label">
+      <span data-i18n="dna.monthlyTitle">1–12 月逐月节律（点击月份可切换）</span>
+      <span id="dnaEnvStat">—</span>
+    </div>
+    <canvas id="dnaMonthly" class="dna-canvas" width="316" height="50"></canvas>
+    <div class="dna-actions"><button id="shareCity" data-icon="link"></button>
+      <span id="dnaCompareText" data-i18n="dna.comparePrompt">点击地球任意陆地查看气候体检</span>
+      <button class="mini-btn" id="btnPinCompare" data-i18n="cmp.addBtn">📌 加入对比</button>
+    </div>
+  </section>
+
+  <div id="hoverTip" hidden></div>
+  <div id="uiTooltip" class="ui-tooltip" role="tooltip" hidden></div>
+</main>
+<section id="snapshot">
+  <button id="showBoard"><span data-icon="ranks"></span><strong id="peekTitle"></strong><span id="peekCount"></span><span class="moreTxt" data-ui="more"></span><span data-icon="chevron"></span></button>
+  <div id="podium"></div>
+</section>
+<nav id="mobileNav">
+  <button data-open="map" aria-current="page"><span data-icon="earth"></span><span data-ui="map"></span></button>
+  <button data-open="board"><span data-icon="ranks"></span><span data-ui="board"></span></button>
+  <button data-open="prefs"><span data-icon="tune"></span><span data-ui="prefs"></span></button>
+  <button data-open="compare"><span data-icon="compare"></span><span data-ui="compare"></span><b id="tabCount" hidden></b></button>
+</nav>
+<div id="note" role="status" hidden></div>
+<div id="busy" hidden>
+  <span class="progress-symbol" aria-hidden="true"><i></i><i></i><i></i></span>
+  <span class="progress-label" id="progressLabel" role="status"></span>
+  <output aria-hidden="true"></output>
+  <div role="progressbar" aria-labelledby="progressLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+</div>
+
+<dialog id="exportDialog" aria-labelledby="exportTitle">
+  <div class="ex-head"><h2 id="exportTitle" data-i18n="out.title">导出数据</h2><button type="button" id="exportClose" class="mini-btn" data-i18n="btn.close">关闭</button></div>
+  <div id="exportScope"></div>
+  <p id="exportContext"></p>
+  <div class="ex-options">
+    <div class="ex-grid">
+      <button type="button" id="exportGfz" autofocus>
+        <span class="ex-type">GFZ</span>
+        <span><strong>GridFurl <span class="ex-pick" data-i18n="out.recommended">推荐</span></strong>
+          <small data-i18n="out.grid">高压缩比，可视化查看器。</small></span>
+      </button>
+      <a class="viewer-download" id="downloadViewer" href="vendor/gridfurl/0.1.0/GridFurl-0.1.0.html" download="GridFurl-0.1.0.html" data-integrity="sha256-WGWYL4VvEYJITp1UTMAdk6SL50XZO/JayIqit6eg4kM=">
+        <span data-i18n="out.viewer">单独下载离线查看器</span><bdi dir="ltr">HTML · 105 KB</bdi>
+      </a>
+    </div>
+    <button type="button" id="exportBook"><span class="ex-type">XLSX</span><span><strong data-i18n="out.book">Excel 工作簿</strong><small data-i18n="out.bookHint">数据表、计算设置和来源</small></span></button>
+    <button type="button" id="exportZip"><span class="ex-type">ZIP</span><span><strong data-i18n="out.zip">研究数据包</strong><small id="exportZipHint"></small></span></button>
+  </div>
+  <div role="status" id="exportStatus"></div>
+  <div class="ex-foot"><a href="https://github.com/lisiqi1983/GridFurl/releases/tag/v0.1.0" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+  <details id="exportTerms"><summary data-i18n="out.rights">来源与使用许可</summary>
+    <p data-i18n="out.note"></p><div id="exportSources"></div>
+  </details></div>
+</dialog>
+
+<dialog id="methodDialog">
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <h2 data-i18n="dialog.title">舒适度是怎么算的？</h2>
+    <button class="mini-btn" id="btnCloseDialog" data-i18n="btn.close">关闭</button>
+  </div>
+  <div id="methodDialogBody" data-i18n-html="dialog.body"></div>
+  <nav class="site-links">
+    <a href="credits.html" target="_blank" rel="noopener" data-i18n="site.credits">数据来源与隐私</a>
+    <a href="https://github.com/lisiqi1983/comfort-earth" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+  </nav>
+  <a class="viewer-download" id="helpViewer" href="vendor/gridfurl/0.1.0/GridFurl-0.1.0.html" download="GridFurl-0.1.0.html">
+    <span data-i18n="out.viewerFull">下载离线数据查看器</span><bdi dir="ltr">HTML · 105 KB</bdi>
+  </a>
+</dialog>
+
+<dialog id="compareDialog" class="compare-dialog">
+  <div class="cmp-modal-head">
+    <div class="cmp-head-left">
+      <h2 data-i18n="cmp.title">⚖️ 多城市气候与舒适度对比</h2>
+      <div class="cmp-context-pill" id="cmpContextPill"></div>
+    </div>
+    <div class="cmp-head-right">
+      <div class="seg cmp-mode-seg" id="cmpModeSwitch">
+        <button type="button" data-mode="thermal" data-i18n="mode.thermal">🌡️ 体感舒适</button>
+        <button type="button" data-mode="travel" data-i18n="mode.travel">🧳 旅游</button>
+        <button type="button" data-mode="livable" data-i18n="mode.livable">🏡 宜居</button>
+      </div>
+      <button type="button" class="mini-btn" id="btnCmpExport" data-i18n="btn.export">导出对比</button>
+      <button type="button" class="mini-btn" id="btnCmpClear" data-i18n="cmp.clear">清空</button>
+      <button type="button" class="mini-btn" id="btnCmpClose" data-i18n="btn.close">关闭</button>
+    </div>
+  </div>
+
+  <div class="cmp-toolbar">
+    <div class="cmp-picks"><div class="cmp-selected-bar" id="cmpSelectedBar"></div><b id="cmpTotal"></b></div>
+    <div class="cmp-search-wrap">
+      <input type="search" id="cmpSearchInput" autocomplete="off" data-i18n-placeholder="cmp.searchPlaceholder" data-i18n-aria="cmp.searchPlaceholder" placeholder="搜索并添加城市（最多6座）…">
+      <div class="cmp-search-drop" id="cmpSearchDrop" hidden></div>
+    </div>
+  </div>
+
+  <div class="cmp-presets-row" id="cmpPresetsRow">
+    <span class="cmp-presets-lbl" data-i18n="cmp.presetsLabel">快捷对比组：</span>
+    <button type="button" class="mini-btn" data-cmp-preset="china" data-i18n="cmp.preset.china">中国热门名城</button>
+    <button type="button" class="mini-btn" data-cmp-preset="spring" data-i18n="cmp.preset.spring">全球四季如春</button>
+    <button type="button" class="mini-btn" data-cmp-preset="winter" data-i18n="cmp.preset.winter">冬季避寒胜地</button>
+    <button type="button" class="mini-btn" data-cmp-preset="summer" data-i18n="cmp.preset.summer">夏季避暑名城</button>
+    <div class="seg cmp-rule-seg" id="cmpRuleSwitch">
+      <button type="button" data-rule="top30" data-i18n="rule.top30">前 30% 人口</button>
+      <button type="button" data-rule="all100" data-i18n="rule.all100">全城 100%</button>
+      <button type="button" data-rule="max" data-i18n="rule.max">最高片区</button>
+    </div>
+  </div>
+
+  <div class="cmp-modal-body" id="cmpModalBody">
+    <div class="cmp-empty" id="cmpEmpty" hidden>
+      <div class="cmp-empty-icon" data-icon="compare"></div>
+      <h3 data-i18n="cmp.emptyTitle">尚未选择对比城市</h3>
+      <p data-i18n="cmp.emptyDesc">可在右侧榜单点击「+」、点击地球任意城市后点击「加入对比」，或在上方搜索 / 一键选择预设城市组（支持最多 6 座城市同时对比）。</p>
+    </div>
+
+    <div id="cmpContent" hidden>
+      <div class="cmp-insights" id="cmpInsights"></div>
+
+      <div class="cmp-charts-grid">
+        <section class="cmp-card cmp-card-monthly">
+          <div class="cmp-card-head">
+            <b data-i18n="cmp.chart.monthly">1–12 月逐月节律对比</b>
+            <span class="cmp-card-sub" id="cmpMonthlyNote"></span><button type="button" class="mini-btn" id="cmpRetry" hidden data-i18n="cmp.retry">重试</button>
+          </div>
+          <div class="cmp-key"><div id="cmpLegend"></div><span id="cmpScale"></span></div>
+          <div class="cmp-canvas-box">
+            <canvas id="cmpMonthlyCanvas"></canvas>
+            <div class="cmp-chart-tip" id="cmpMonthlyTip" hidden></div>
+          </div>
+        </section>
+
+        <section class="cmp-card cmp-card-radar">
+          <div class="cmp-card-head">
+            <b data-i18n="cmp.chart.radar">六维气候特征雷达</b>
+            <span class="cmp-card-sub" data-i18n="cmp.chart.radarSub">越高越优 (0–100)</span>
+          </div>
+          <div class="cmp-canvas-box">
+            <canvas id="cmpRadarCanvas"></canvas>
+          </div>
+        </section>
+      </div>
+
+      <section class="cmp-card cmp-card-utci">
+        <div class="cmp-card-head">
+          <b data-i18n="cmp.chart.utci">UTCI 体感温度分布与冷 / 适 / 热占比</b>
+          <span class="cmp-card-sub" id="cmpUtciNote"></span>
+        </div>
+        <div class="cmp-utci-layout">
+          <div class="cmp-canvas-box">
+            <canvas id="cmpUtciCanvas"></canvas>
+          </div>
+          <div class="cmp-thermal-bars" id="cmpThermalBars"></div>
+        </div>
+      </section>
+
+      <section class="cmp-card cmp-card-table">
+        <div class="cmp-card-head">
+          <b data-i18n="cmp.table.title">核心指标横向对比表</b>
+          <span class="cmp-card-sub" data-i18n="cmp.table.sub">绿色高亮为该行最优项 · 点击城市名可飞往该地</span>
+        </div>
+        <div class="cmp-table-wrap" id="cmpTableWrap"></div>
+      </section>
+    </div>
+  </div>
+</dialog>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+# Using data version 23
+
+The website dataset is a processed climatology. It does not contain the raw
+hourly reanalysis or the upstream urban population rasters. For analysis with
+pandas or a spreadsheet, start with the CSV tables in the example export.
+For custom ranges and seasons use the live app or the local copy. Exports
+record their settings in metadata.json. Credit the sources in SOURCES.txt.
+
+## Inspect the city inventory
+
+The three website archives share a data/ directory. install_data.py verifies
+the archive digests before extracting the listed data members and checks each
+file digest. No Git LFS checkout or API key is needed.
+
+```python
+import gzip
+import json
+
+with gzip.open("data/centres.json.gz", "rt", encoding="utf-8") as f:
+    doc = json.load(f)
+cities = {row[0]: row for row in doc["centres"]}
+male = cities[152]
+print(male[5], round(male[3] * 1000), sum(zone[2] for zone in male[9]))
+```
+
+Each row contains an urban centre ID, latitude, longitude, 2025 population in
+thousands, grouping code, source name, Chinese label if available, optional
+gazetteer key, capital marker and list of occupied climate cells. Use the
+positive centre ID for joins. Search labels can change. IDs 1483 and 3606
+use the UC_STATS supplement. Names and codes are display conventions.
+
+Each occupied cell contains a row index, column index, percentage of the city's
+population, largest connected area in square kilometres, count of contributing
+population cells and elevation in metres. The 19,633 associations cover 12,140
+centres with at least 50,000 people. In the standard citywide view, combine
+cell scores with these population percentages. The top-30% setting accumulates
+the best-scoring cells up to 30% of the population and uses a fractional last
+cell as needed. The best-zone setting uses the highest cell score.
+
+## GridFurl data
+
+* data/manifest.json describes the map, indicators, bins and versioned paths.
+  Coordinates of grid centres are latitude = 90 − 0.25 × row and longitude =
+  −180 + 0.25 × column for the 721 × 1440 grid. The coarse preview is separate.
+* data/gridfurl/v23/delivery.json describes 49 fields including annual and
+  monthly UTCI distributions, four five-year periods, outdoor conditions,
+  PM2.5, precipitation and elevation. Check each field's layout and unit.
+  PM2.5 uses the 2020–2024 period. See [upstream details](SOURCES.md).
+* The site archives use the sparse-climate-v1 layout. The [catalogue](grid/catalog.mjs),
+  [reader](grid/read.mjs) and [projection](grid/basis.mjs) interpret the
+  data and coefficients. The rhythm directory holds two sets of 4,140 local
+  chart blocks. The [scoring engine](src/algo/scoring_engine.js) implements
+  the scoring choices, with optional GPU acceleration.
+* The terrain directory includes 3,854 files and an index up to zoom 9.
+  The 64 zone groups provide city overlays. The search gazetteer is separate
+  from the ranking inventory. Display lines and labels have no legal meaning.
+* GridFurl files in an **export** are directly readable matrices. The example
+  scores.gfz is a global grid with NaN for missing cells. A score of zero is
+  valid. The cities.gfz matrix uses the column order in metadata.json. Join
+  strings from cities.csv by row and retain the ID. See the included Python
+  reader or open the HTML viewer offline. The viewer and codec are distributed
+  with their own license information.
+
+## Update the WebAssembly projection
+
+The repository includes a compiled module. To rebuild it with Clang and LLD
+from the repository root, preserve floating-point operation order.
+
+```sh
+clang -target wasm32 -O3 -ffp-contract=off -ffreestanding -nostdlib -c grid/quarter.c -o quarter.o
+wasm-ld --no-entry --strip-all --export=project --export=order --export=a --export=b --export=c --export=d --export=weight --export=events --export=literals --export=scores --export=penalty --export=v quarter.o -o grid/quarter.wasm
+```
+
+After a change, run `python verify.py` and compare the exported scores with a
+known reference for the same parameters. With data v23, annual 9–26 °C thermal
+comfort and default weights, Malé ranks 5,974th with a citywide score of 80.60.

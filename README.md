@@ -30,6 +30,7 @@ and installs the data. It does not contact any service.
 
 ```sh
 python install_data.py
+python verify.py
 python preview.py
 ```
 
@@ -43,6 +44,13 @@ differently across temperature ranges, seasons and activity settings. A grid
 cell averages conditions over a large area and cannot resolve street-level shade
 or indoor temperatures. UTCI is an equivalent temperature index. Use the
 method panel in the app to review the active assumptions.
+
+## Inside the project
+
+* [Data layout and build notes](DATA.md) describe the archive schema, grid and scoring code.
+* [Deployment](deploy/README.md) explains HTTP range requests and optional first-party statistics.
+* [Data credits and privacy](https://comfortearth.org/credits.html) apply to the public website.
+  A local preview does not send analytics events to the public site.
 
 ## Reuse
 
