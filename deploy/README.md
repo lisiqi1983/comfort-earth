@@ -87,6 +87,22 @@ All requests stay on the site. The example configuration needs no raster
 proxy or image processing service. Keep versioned water files immutable.
 Use a new directory and matching worker URL when changing the masks.
 
+The browser requests a complete 1,500-sample overview file per intersecting
+degree and reads the finer layers by byte range. Keep both HTTP 200 and
+206 responses available. The current overview files are under 95 kB each.
+The worker shares pending requests and caches a bounded set of compressed
+blocks to avoid repeating transfers when you zoom back.
+
+The source tree runs directly. For production, bundle the water worker
+after copying the static files to a staging directory. This reduces the
+cold worker startup to one request. The hosted version uses esbuild 0.27.7.
+From the repository root, with STAGING pointing at the staged document root,
+run the following command. Never write the output over the source.
+
+```sh
+esbuild src/data/workers/surface_worker.js --bundle --format=esm --minify --target=es2020 --outfile="${STAGING:?}/src/data/workers/surface_worker.js"
+```
+
 Test the header of the Wuhan file with a request for bytes 0–279. Expect
 HTTP 206, Content-Length 280, a matching Content-Range and no content
 encoding. A missing file should return 404. The globe keeps the vector

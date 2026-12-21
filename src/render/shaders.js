@@ -142,9 +142,9 @@ export const TERRAIN_FS = `#version 300 es
   uniform float uAltStartM;
 
   uniform sampler2D uDemTex, uBaseDemTex, uSatTex, uBlueMarbleTex, uLandMaskTex, uClimateTex, uBorderTex, uLandTileTex, uHydroTex;
-  uniform highp sampler2D uSurfaceWater;
-  uniform vec4 uSurfaceBox;
-  uniform vec2 uSurfaceMix;
+  uniform highp sampler2D uSurfaceWater, uPreviewWater;
+  uniform vec4 uSurfaceBox, uPreviewBox;
+  uniform vec2 uSurfaceMix, uPreviewMix;
   out vec4 fragColor;
   const float PI = 3.141592653589793;
 
@@ -287,6 +287,22 @@ ${GLSL_SCORE_TO_RGB}
     return col;
   }
 
+  // X is signed distance, Y is the feathered validity of this sample.
+  vec2 waterSample(highp sampler2D tex, vec4 box, float opacity) {
+    if(opacity<=0.)return vec2(0.);
+    vec2 delta = vEquiUv - box.xy;
+    delta.x -= floor(delta.x + .5);
+    vec2 uv = .5 + delta*box.zw;
+    vec2 margin = min(uv,1.-uv);
+    float valid = smoothstep(.003,.047,min(margin.x,margin.y));
+    float code = textureLod(tex,uv,0.).r*255.;
+    // Interpolation against a zero sentinel must not create a new bank.
+    ivec2 extent = textureSize(tex,0);
+    ivec2 cell = min(ivec2(clamp(uv,0.,1.)*vec2(extent)),extent-1);
+    float centre = texelFetch(tex,cell,0).r*255.;
+    if(centre<1. || abs(centre-code)>12.)code=centre;
+    return vec2((code-128.)/7.,valid*opacity*step(1.,code));
+  }
   void main() {
     vec2 demGrad = fwidth(vDemUv * 256.0);
     vec2 satGrad = fwidth(vSatUv * 256.0);
@@ -625,28 +641,24 @@ ${GLSL_SCORE_TO_RGB}
 
     // A geographic crop replaces both coarse lines and lake polygons at once.
     // Keep the previous layer outside the window and on no-data/ocean pixels.
-    if (uSurfaceMix.x > 0.0 && uShowHydro > 0.5) {
-      vec2 delta = vEquiUv - uSurfaceBox.xy;
-      delta.x -= floor(delta.x + 0.5);
-      vec2 suv = 0.5 + delta * uSurfaceBox.zw;
-      vec2 margin = min(suv, 1.0 - suv);
-      float valid = smoothstep(.003,.047,min(margin.x,margin.y));
-      float code = textureLod(uSurfaceWater, suv, 0.).r * 255.;
-      // Linear interpolation against the zero sentinel can create a false bank.
-      ivec2 extent = textureSize(uSurfaceWater, 0);
-      ivec2 cell = min(ivec2(clamp(suv,0.,1.) * vec2(extent)), extent-1);
-      float centerCode = texelFetch(uSurfaceWater, cell, 0).r * 255.;
-      if (centerCode < 1. || abs(centerCode-code) > 12.) code = centerCode;
-      float D = (code - 128.) / 7.;
-      float px = clamp(.56 * length(vec2(dFdx(D),dFdy(D))),.56,3.5);
-      float blend = valid * uSurfaceMix.x * smoothstep(.35,.97,landAlpha)
-                   * (1. - smoothstep(.012,.023,uCamDist)) * step(1.,code);
+    if ((uSurfaceMix.x > 0.0 || uPreviewMix.x > 0.0) && uShowHydro > 0.5) {
+      vec2 fine = waterSample(uSurfaceWater,uSurfaceBox,uSurfaceMix.x);
+      fine.y *= 1. - smoothstep(.018,.026,uCamDist);
+      vec2 coarse = waterSample(uPreviewWater,uPreviewBox,uPreviewMix.x);
+      coarse.y *= 1. - smoothstep(.025,.043,uCamDist);
+      // Blend signed distances before shading so the river stays a single shape.
+      float coverage = fine.y+(1.-fine.y)*coarse.y;
+      float t = fine.y/max(.0001,coverage);
+      float resolution = mix(uPreviewMix.y,uSurfaceMix.y,t);
+      float D = mix(coarse.x,fine.x,t);
+      float px = clamp(.56 * length(vec2(dFdx(D),dFdy(D))),mix(.86,.56,t),3.5);
+      float blend = coverage * smoothstep(.35,.97,landAlpha);
       float wet = smoothstep(-px,px,D);
       float near = 1.-smoothstep(.005,.018,uCamDist);
       float roll = vnoise3Grad(N*2140.).x;
       float rip = vnoise3Grad(N*10500.).x * near;
       float flow = roll*.05 + rip*.013;
-      float shelf = exp2(-max(0.,D)*.38/max(.2,uSurfaceMix.y));
+      float shelf = exp2(-max(0.,D)*.38/max(.16,resolution));
       vec3 river = mix(vec3(.132,.319,.368)+vec3(.9,1.,.94)*flow,
                        vec3(.309,.518,.52),shelf*.79);
       vec3 detailed = mix(dryTerrain*(1.-.115*exp(-abs(D+.9)*.57)),river,wet);

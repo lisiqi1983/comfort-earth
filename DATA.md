@@ -125,6 +125,17 @@ the southwest corner. All rows run west to east, starting in the north.
   The renderer filters narrow gaps and shades an approximate distance field.
   Use the decoded mask for analysis, before those display operations.
 
+### Progressive display
+
+The browser starts a 1,500-sample preview while the view is still moving.
+For a wider window it combines 2 × 2 samples into one preview pixel, using
+the majority of known samples and assigning ties to water. Four unknowns
+remain unknown. This temporary 750-sample view is computed on the client.
+The server stores only the three original levels. A slower neighbouring file
+can fill in later. The browser keeps the preview under the detailed field
+and blends the banks as it switches resolutions. A programmatic flight
+requests the destination and skips intermediate positions.
+
 ### Rebuild the water archive
 
 Use Node.js 18+ and Python 3.11+. The full build reads tens of GB over

@@ -101,3 +101,39 @@ try{
   assert.ok(aborted);
 }finally{globalThis.fetch=orig}
 console.log('Water codec, masks, viewport, date line, cache, byte ranges and cancellation passed.');
+
+// Preview and detail can share a single compressed overview. Hold one
+// neighbour and check that the centre is visible before the slow file arrives.
+const {readOverview}=await import('../src/data/workers/water_ranges.mjs');
+const boundary={x:295*1500-10,y:59*1500+100,w:16,h:10,ppd:1500};
+const lowPaths=[];
+const stop=new AbortController();
+let releaseEast;
+const east=new Promise(resolve=>releaseEast=resolve);
+globalThis.fetch=async(url,{signal})=>{
+  lowPaths.push(url);
+  if(url.endsWith('E115.cew'))await east;
+  signal.throwIfAborted();
+  return new Response(b);
+};
+try{
+  let frame;
+  const first=readOverview(boundary,stop.signal,data=>{frame=data.slice()});
+  const second=readOverview(boundary,new AbortController().signal);
+  await new Promise(resolve=>setTimeout(resolve,10));
+  assert.equal(lowPaths.length,2);
+  assert.deepEqual([...frame.slice(0,16)],[0,0,0,0,0,0,0,0,0,0,2,2,2,2,2,2]);
+  stop.abort();
+  releaseEast();
+  await assert.rejects(first,{name:'AbortError'});
+  assert.ok((await second).every(v=>v===0));
+  const half=await readOverview({x:295*750-5,y:59*750+50,w:8,h:5,ppd:750},new AbortController().signal);
+  assert.equal(lowPaths.length,2);
+  assert.ok(half.every(v=>v===0));
+  globalThis.fetch=async()=>new Response('down',{status:503});
+  const missing={...boundary,x:boundary.x+1500};
+  const partial=await readOverview(missing,new AbortController().signal,()=>{});
+  assert.deepEqual([...partial.slice(0,16)],[0,0,0,0,0,0,0,0,0,0,2,2,2,2,2,2]);
+  await assert.rejects(readOverview(missing,new AbortController().signal),/Invalid water overview/);
+}finally{globalThis.fetch=orig}
+console.log('Shared overview, partial coverage, cached zoom, abort isolation and missing neighbours passed.');

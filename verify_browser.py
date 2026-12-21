@@ -25,7 +25,7 @@ def exercise(browser, base, mobile):
     page.goto(base + "?lang=zh-Hans", wait_until="domcontentloaded")
     page.wait_for_function("window.__EARTH_V2__?.state.ranked.length===12140 && document.body.classList.contains('loaded')")
     page.evaluate("window.app = __EARTH_V2__")
-    assert page.evaluate("!app.engine3d.surface.worker"), "Close-up water at startup"
+    assert page.evaluate("!app.engine3d.surface.worker && !app.engine3d.surface.preview"), "Close-up water at startup"
     def state(expr):
         return page.evaluate("() => {const s=app.state;return " + expr + "}")
 
@@ -199,16 +199,21 @@ def exercise(browser, base, mobile):
     }"""), "Lake tint or tile seam"
     page.evaluate("window.app=__EARTH_V2__")
     page.evaluate("app.engine3d.flyTo(30.55,114.30,.0042,0,0,80)")
-    page.wait_for_function("!!app.engine3d.surface.layer?.water")
+    page.wait_for_function("!!app.engine3d.surface.preview?.water && !!app.engine3d.surface.layer?.water")
     assert page.evaluate("""() => {
         const e=app.engine3d, {water,ppd,request}=e.surface.layer;
         const maxSpan = Math.max(request.spanX,request.spanY);
         const expected = maxSpan*6000 <= request.maxSize ? 6000 : maxSpan*3000 <= request.maxSize ? 3000 : 1500;
         return ppd===expected && e.gl.isTexture(water) &&
+            e.gl.isTexture(e.surface.preview.water) &&
             !e.surface.failure && e.gl.getError()===0;
     }"""), "Near-field water"
+    page.evaluate("window.footprint=app.engine3d.surface.preview.water")
+    page.evaluate("app.engine3d.flyTo(30.55,114.30,.0052,0,0,90)")
+    page.wait_for_function("app.engine3d.surface.layer?.request.dist>.005")
+    assert page.evaluate("app.engine3d.surface.preview.water===footprint"), "Footprint dropped during zoom"
     page.evaluate("app.engine3d.flyTo(30.55,114.30,.23,0,0,80)")
-    page.wait_for_function("!app.engine3d.surface.worker && !app.engine3d.surface.layer")
+    page.wait_for_function("!app.engine3d.surface.worker && !app.engine3d.surface.layer && !app.engine3d.surface.preview")
     assert not errors, errors
     page.context.close()
     print("Mobile" if mobile else "Desktop", "search, ranking, comparison, CSV, shared links and RTL passed.")

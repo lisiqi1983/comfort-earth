@@ -199,6 +199,7 @@ export class GlobeEngine3D {
 
     this.uTile = this.cacheUniforms(this.tileProg, [
       'uSurfaceBox','uSurfaceMix','uSurfaceWater',
+      'uPreviewBox','uPreviewMix','uPreviewWater',
       'uViewProj', 'uTile', 'uExag', 'uBaseExag', 'uDemTex', 'uBaseDemTex', 'uHasDem', 'uDemUvXform', 'uSatUvXform', 'uBorderUvXform', 'uLandUvXform', 'uHydroUvXform',
       'uCamEye', 'uSunDir', 'uCamDist', 'uCamPitch', 'uTileZ', 'uDemTileZ', 'uSatTileZ', 'uBasemapMode', 'uHasSat', 'uHasBorder', 'uHasLandTile', 'uHasHydro', 'uShowHydro', 'uShowSnow', 'uShowAdmin0', 'uShowAdmin1', 'uClimateOpacity',
       'uSmoothClimate', 'uShowIsolines', 'uThresholdMin', 'uAltShader', 'uAltExp', 'uAltStartM',
@@ -650,6 +651,9 @@ export class GlobeEngine3D {
       heading,
       ms,
       (la, lo, destZ, destination) => {
+        if(this.ready&&this.gl&&!this.contextLost){
+          this.surface.plan(false,{lat:la,lon:lo,dist:Math.max(.0042,destination),pitch,heading});
+        }
         this.demTiles?.localProvider?.ensureRegionForLatLon?.(la, lo, Math.min(destZ,localZoomLimit(destination)));
         this.demTiles?.abortStale?.(new Set());
         this.satTiles?.abortStale?.(new Set());

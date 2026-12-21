@@ -47,8 +47,9 @@ open GridFurl-0.1.0.html and select scores.gfz or cities.gfz.
 | [comfort-earth-v23-water.zip](https://github.com/lisiqi1983/comfort-earth/releases/download/v1.7.0/comfort-earth-v23-water.zip) | Three levels of permanent water masks for close views |
 
 Zoom in to see the riverbanks, islands and lake edges mapped in ESA WorldCover
-2021. The browser requests small [water blocks](DATA.md#near-field-water)
-for the current view, then shades the banks over GridFurl terrain. Water colours
+2021. The browser draws a wider water mask first. As you zoom in, it keeps
+the rivers visible while [finer blocks](DATA.md#near-field-water) arrive,
+then shades the banks over GridFurl terrain. Water colours
 are illustrative. These map details have no effect on climate scores or rankings.
 See the [place name audit](tools/README.md) for checks on city labels.
 
