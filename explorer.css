@@ -31,12 +31,12 @@ header{position:relative;display:flex;height:var(--bar);padding:0 25px;backgroun
 #btnCompareOpen:not(.has-items) #compareCountBadge{display:none}
 #btnMethod{width:37px;padding:0}
 #btnCompareOpen:hover,#btnMethod:hover,.language:hover{background:#eeefe7}
-.language{position:relative;display:flex;align-items:center;padding-left:10px}
+.language{position:relative;display:flex;align-items:center;padding-inline-start:10px}
 #langSelect{margin:0;background:transparent;min-width:0;width:auto;max-width:114px;padding:5px 4px;font-size:13px;height:100%;border:0;color:inherit}
 option{background:#f8f6ef;color:#212d29}
 .finder {position:absolute;left:50%;transform:translateX(-50%);width:min(32vw,430px);display:flex;align-items:center;gap:11px;background:#f8f6ef;color:var(--muted);border:1px solid #475e552c;border-radius:22px;height:41px;padding:0 14px;}
 .finder:focus-within{border-color:var(--jade);box-shadow:0 0 0 3px #17594418}
-#find{flex:1;min-width:0;background:transparent;border:none;outline:none;font-size:14px;height:100%;padding:0;color:white}
+#find{flex:1;min-width:0;background:transparent;border:none;outline:none;font-size:14px;height:100%;padding:0;color:var(--text)}
 #find::placeholder,#citySearch::placeholder{color:#52615a}
 .finder kbd{border:1px solid var(--border);border-radius:5px;width:22px;line-height:21px;text-align:center;font:14px/21px var(--font)}
 .finder:focus-within kbd,.finder:has(#find:not(:placeholder-shown)) kbd{display:none}
@@ -189,31 +189,37 @@ dialog::backdrop{background:#010811b5;backdrop-filter:blur(5px)}
   .brand>span:first-of-type{font-size:20px}
   .header-right{gap:7px}
   .header-mid,#btnCompareOpen,#stage .stage-tools,#uiTooltip,#stage #hoverTip,#stage #compareTray,.finder kbd{display:none}
-  #btnMethod,.language{background:none;border:0;height:40px}
-  #btnMethod{width:29px}
+  #btnMethod,.language{background:none;border:0;min-height:40px;height:40px}
+  #btnMethod{min-width:38px;width:38px}
   .language{padding:0}
   .language .icon{width:17px}
-  #langSelect{font-size:12px;max-width:95px;padding:0 1px}
-  .finder{width:auto;left:16px;right:16px;transform:none;height:43px;bottom:3px;gap:10px;border-radius:14px}
+  #langSelect{font-size:13px;max-width:95px;padding:0 1px}
+  .finder{width:auto;left:auto;right:auto;inset-inline:16px;transform:none;height:43px;bottom:3px;gap:10px;border-radius:14px}
   #find{font-size:16px}
   #find::placeholder{font-size:14px}
-  #suggestions{max-height:min(59dvh,450px);top:calc(100% + 6px)}
-  #scenarios{top:var(--bar);width:100%;height:var(--mode-height);display:grid;padding:6px 16px 4px;z-index:14;background:#fffef9}
+  #clearFind{min-width:36px;min-height:36px;padding:8px;margin-inline-end:-6px}
+  #suggestions{max-height:min(59dvh,calc(100dvh - var(--bar) - 12px),450px);top:calc(100% + 6px)}
+  .searchResult{min-height:48px}
+  #scenarios{top:var(--bar);width:100%;min-height:var(--mode-height);height:auto;display:grid;padding:6px 16px 4px;z-index:14;background:#fffef9}
   #modeSwitch{border-radius:14px;padding:3px;background:#f8f6ef;border-color:transparent;box-shadow:none}
-  #modeSwitch button{height:34px;font-size:13px;border-radius:11px;gap:6px}
+  #modeSwitch button{min-height:36px;height:auto;padding:4px 6px;font-size:13px;border-radius:11px;gap:6px;line-height:1.2}
   #modeSwitch button .icon{width:17px}
   #stage{position:fixed;top:calc(var(--bar) + var(--mode-height));bottom:calc(var(--nav) + var(--peek));height:auto;overflow:visible;background:radial-gradient(ellipse at 50% 47%,#13324b 0,#061522 63%,#07121e 83%)}
-  #miniSwitch{position:absolute;top:9px;left:16px;right:16px;display:flex;justify-content:space-between;pointer-events:none;z-index:8}
-  #miniSwitch button{height:34px;display:flex;align-items:center;justify-content:center;gap:7px;pointer-events:auto;padding:0 11px;border:1px solid #475e552e;background:#fffef9da;border-radius:17px;color:#212d29;font-size:12px}
+  #miniSwitch{position:absolute;top:9px;inset-inline:16px;display:flex;justify-content:space-between;pointer-events:none;z-index:8}
+  #miniSwitch button{min-height:38px;height:auto;display:flex;align-items:center;justify-content:center;gap:7px;pointer-events:auto;padding:5px 12px;border:1px solid #475e552e;background:#fffef9da;border-radius:19px;color:#212d29;font-size:12.5px}
+  #mobileFilter{max-width:calc(100% - 46px);min-width:0}
+  #mobileParams{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #miniSwitch button b{font-weight:500}
-  #miniSwitch #mobileHome{width:34px;padding:0}
+  #miniSwitch #mobileHome{width:38px;padding:0;flex:none}
   #mobileFilter .icon{color:var(--jade);width:15px}
   #stage #hudBottom{position:absolute;bottom:8px;left:50%;right:auto;width:max-content;max-width:calc(100% - 18px);transform:translateX(-50%)}
   #stage .hud-pill{background:#fffef9db;padding:7px 12px;border:1px solid #475e5527;border-radius:13px}
-  .hud-leg-title{font-size:11px}
+  .hud-leg-copy{min-width:0}
+  .hud-leg-title{font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
+  .hud-leg-note{font-size:10.5px;overflow:hidden;text-overflow:ellipsis}
   .hud-legend{gap:11px}
-  .hud-ramp-wrap{width:min(42vw,186px);gap:3px}
-  .legend-ticks{font-size:9px}
+  .hud-ramp-wrap{width:min(38vw,170px);flex-shrink:0;gap:3px}
+  .legend-ticks{font-size:10px}
   #stage #hudTop{left:10px;right:10px;top:8px}
   #stage.week-open #miniSwitch,#stage.week-open .hud-pill{display:none}
   #stage.week-open #hudBottom{width:calc(100vw - 16px);bottom:9px}
@@ -222,16 +228,18 @@ dialog::backdrop{background:#010811b5;backdrop-filter:blur(5px)}
   #weekBar button{flex:none;width:38px;height:38px;display:grid;place-items:center;font-size:13px;padding:0;border:1px solid #475e5533;border-radius:50%}
   #weekBar #btnWeekClose{font-size:22px}
   #weekBar .week-slider-wrap{min-width:75px;max-width:none;width:auto}
-  #weekBar input{min-width:75px;height:23px;touch-action:none}
+  #weekBar input{min-width:75px;height:28px;touch-action:none}
+  #weekBar .week-ticks{font-size:10px}
   #stage .season-clock{padding:7px 12px}
   #snapshot{display:flex;flex-direction:column;position:fixed;inset:auto 0 var(--nav);height:var(--peek);z-index:11;background:linear-gradient(#f8f6ef,#fffef9);border:1px solid var(--border);border-bottom:0;border-radius:23px 23px 0 0;padding:9px 16px 5px}
-  #showBoard{display:flex;align-items:center;gap:8px;text-align:start;border:none;background:none;padding:3px 0 0;height:40px;flex:none;color:var(--text);touch-action:none}
+  #showBoard{display:flex;align-items:center;gap:8px;text-align:start;border:none;background:none;padding:3px 0 0;min-height:40px;height:auto;flex:none;color:var(--text);touch-action:none}
   #showBoard::before,.panel-head::before,.dna-head::before{content:"";position:absolute;top:7px;left:50%;width:34px;height:3px;background:#475e5562;border-radius:5px;transform:translateX(-50%)}
   #showBoard .icon{color:var(--jade);width:17px}
   #peekTitle{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #peekCount{font-size:11.5px;color:var(--muted);white-space:nowrap}
   .moreTxt{margin-inline-start:auto;font-size:12px;color:var(--jade);white-space:nowrap}
   #showBoard [data-icon=chevron]{margin-inline-start:-8px}
+  html[dir=rtl] #showBoard [data-icon=chevron] .icon{transform:scaleX(-1)}
   .emptyPeek{grid-row:1/-1;align-self:center;text-align:center;color:var(--muted);font-size:13px}
   #podium{display:grid;grid-template-rows:repeat(3,1fr);flex:1;min-height:0}
   .topCity{border-radius:0;padding:0 2px;border-top:1px solid #475e551b;gap:11px}
@@ -241,7 +249,7 @@ dialog::backdrop{background:#010811b5;backdrop-filter:blur(5px)}
   .topCity .resultValue b{font-size:16px}
   .placeNo{width:22px;height:22px;font-size:12px;border-radius:7px}
   #mobileNav{display:grid;position:fixed;grid-template-columns:repeat(4,1fr);bottom:0;left:0;right:0;height:var(--nav);background:#fffef9;border-top:1px solid var(--border);padding:4px 9px calc(4px + var(--safe));z-index:41}
-  #mobileNav button{position:relative;padding:2px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:#52615a;text-align:center;font-size:11.5px;background:none;border:0;line-height:1.35}
+  #mobileNav button{position:relative;padding:2px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#52615a;text-align:center;font-size:12px;background:none;border:0;line-height:1.2}
   #mobileNav button span:last-of-type{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
   #mobileNav button[aria-current=page]{color:var(--jade);font-weight:600}
   #mobileNav button[aria-current=page]::before{content:"";position:absolute;inset:-5px 34% auto;height:2px;border-radius:3px;background:var(--jade);box-shadow:0 0 14px #175944aa}
@@ -258,56 +266,81 @@ dialog::backdrop{background:#010811b5;backdrop-filter:blur(5px)}
   @keyframes openSheet{from{opacity:.4;transform:translate(-50%,35px)}}
   .panel-head{padding-top:19px;min-height:64px;flex-shrink:0}
   .panel-head,.dna-head,#showBoard{touch-action:none}
-  .panel-head button.mini-btn{font-size:13px;height:37px}
-  #toggleLeft,#toggleRight{background:#eeefe7;width:33px;height:33px;min-height:33px;border-radius:50%}
-  #toggleLeft:after,#toggleRight:after{transform:rotate(225deg);left:12px;top:10px}
+  .panel-head button.mini-btn{font-size:13px;min-height:38px;height:auto;padding:4px 10px}
+  #toggleLeft,#toggleRight{background:#eeefe7;width:38px;height:38px;min-height:38px;padding:0;border-radius:50%}
+  #toggleLeft:after,#toggleRight:after{left:50%;top:50%;transform:translate(-50%,-62%) rotate(225deg)}
   .dock-body{padding:15px 18px calc(16px + var(--safe))}
   .dock-body>*{flex:none}
   .mode-hint{font-size:13px}
-  .preset-row button{min-height:39px;font-size:13px}
+  .preset-row button{min-height:40px;font-size:13px;padding:6px 6px;line-height:1.3;overflow-wrap:break-word;hyphens:auto}
   .dual-head{font-size:14px}
   .dual-head b{font-size:16px}
   .dual-track{height:43px}
   .dual-track input[type=range]::-webkit-slider-thumb{width:21px;height:21px}
-  .field-row{font-size:14px}
-  .field-row select,.field-row .month-bar select,.search-row select,.geo-row select,.search-row input,#btnPlayMonths{height:38px;font-size:14px}
-  #leftTabSwitch button,#cityRuleSwitch button{height:36px;font-size:13px}
+  .dual-track input[type=range]::-moz-range-thumb{width:21px;height:21px}
+  .unit-seg button{min-height:32px;min-width:36px;height:auto;font-size:12.5px;padding:3px 8px}
+  .field-row{font-size:14px;flex-wrap:wrap;gap:6px 10px}
+  .field-row label{flex:1 1 110px;min-width:0;line-height:1.35}
+  .field-row select,.field-row .month-bar select,.search-row select,.geo-row select,#btnPlayMonths{min-height:40px;height:auto;font-size:14px}
+  .field-row select{flex:1 1 140px;max-width:100%;padding:6px 8px}
+  .field-row:has(.month-bar) label{flex:0 1 auto}
+  .field-row .month-bar{flex:1 1 228px;flex-wrap:wrap;justify-content:flex-end;gap:5px}
+  #selStartM,#selEndM{flex:1 1 62px;width:auto;min-width:60px;max-width:100px;padding:4px}
+  #btnPlayMonths{padding:6px 12px;font-size:13px;flex-shrink:0}
+  .field-row input[type=range].single{flex:1 1 120px;width:auto;min-width:110px;height:32px}
+  .adv-accordion summary{min-height:44px;flex-wrap:wrap}
+  .visual-toggles button{min-height:40px;font-size:13px;padding:6px 8px;line-height:1.25;overflow-wrap:break-word}
+  #tabVisual .mini-btn{min-height:38px;padding:5px 10px;font-size:13px}
+  #leftTabSwitch button,#methodSwitch button,#cityRuleSwitch button{min-height:38px;height:auto;font-size:13px;padding:5px 6px;white-space:normal;line-height:1.2;display:flex;align-items:center;justify-content:center;text-align:center;overflow-wrap:break-word;hyphens:auto}
   .r-row{padding-inline:13px;min-height:61px}
-  .r-cmp-btn{width:34px;height:34px}
-  .rank-controls{padding-bottom:10px}
+  .r-cmp-btn{width:40px;height:40px}
+  .r-score{max-width:42%}
+  .r-score small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #rightDock .rank-body{overflow:hidden}
+  #rightDock .rank-controls{padding-bottom:10px;max-height:58%;overflow-y:auto;overscroll-behavior:contain}
+  #rightDock .rank-controls>*{flex-shrink:0}
+  #listSummary{flex-shrink:0}
   #rankRows{min-height:86px}
-  #rightDock .rank-body{overflow-y:auto;overscroll-behavior:contain}
-  .rank-foot{padding-block:6px}
+  .rank-foot{padding:6px 14px;gap:10px;flex-shrink:0;min-height:44px}
+  #rankCount{min-width:0;line-height:1.3}
+  #btnMore{flex-shrink:0;min-height:40px;padding:8px 10px;margin-inline-end:-10px;font-size:13px;font-weight:600}
   #zoneDrawer{overflow:visible;padding:10px 8px}
-  #zoneDrawer .zone-pills{max-height:65px}
+  #zoneDrawer .zone-pills{max-height:112px;gap:6px}
+  .zone-pill{min-height:36px;padding:6px 8px;font-size:12px}
+  .dna-head button{width:40px;height:40px;display:inline-grid;place-items:center}
   .dna-kpis{margin:9px 0}
   .dna-kpis b{font-size:18px}
-  .dna-actions{position:sticky;bottom:-14px;margin-bottom:-10px;padding-block:10px;background:#fffef9;z-index:2}
-  #btnPinCompare,#shareCity{height:39px;min-width:39px}
-  #dnaCompareText{font-size:12px}
+  .dna-kpi small{font-size:11px;line-height:1.3;overflow-wrap:break-word}
+  .dna-actions{flex-wrap:wrap;gap:8px;position:sticky;bottom:-14px;margin-bottom:-10px;padding-block:10px 8px;background:#fffef9;z-index:2}
+  #btnPinCompare,#shareCity{min-height:40px;height:auto;min-width:40px}
+  #dnaCompareText{font-size:12px;flex:1 1 100%;order:-1;line-height:1.4}
   #methodDialog{max-width:calc(100% - 20px);padding:17px}
   #methodDialog h2{font-size:17px}
+  #btnCloseDialog{min-height:38px;padding:6px 12px}
   #compareDialog{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0;padding:var(--top) 0 var(--safe);border:0;background:#fffef9}
   #compareDialog[open]{display:flex;flex-direction:column;overflow:hidden}
   .cmp-modal-head{padding:12px;flex-direction:column;align-items:stretch;position:relative;gap:9px}
-  .cmp-head-left{flex-wrap:wrap;gap:6px;margin-right:42px}
+  .cmp-head-left{flex-wrap:wrap;gap:6px;margin-inline-end:88px}
   .cmp-head-left h2{font-size:17px}
-  #cmpContextPill{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;font-size:10px}
+  #cmpContextPill{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;font-size:10.5px}
   .cmp-head-right{gap:5px;flex-wrap:nowrap}
   .cmp-mode-seg{flex:1;min-width:0;display:flex}
-  .cmp-mode-seg button{flex:1;padding:3px;font-size:12px;height:30px}
-  .cmp-head-right .mini-btn{height:35px;font-size:12px;padding:4px 7px}
-  #btnCmpClose{position:absolute;right:12px;top:10px}
+  .cmp-mode-seg button{flex:1;padding:5px 6px;font-size:12.5px;min-height:36px;height:auto;white-space:normal;line-height:1.2}
+  .cmp-head-right .mini-btn{min-height:38px;height:auto;font-size:12.5px;padding:6px 10px}
+  #btnCmpClose{position:absolute;inset-inline-end:12px;top:10px}
   .cmp-toolbar{padding:9px 12px;gap:7px;display:flex;flex-direction:column;align-items:stretch}
-  #cmpSelectedBar{display:flex;flex-wrap:nowrap;overflow:auto;min-height:0;max-height:45px;scrollbar-width:none}
+  #cmpSelectedBar{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;min-height:38px;scrollbar-width:none}
   .cmp-sel-chip{flex-shrink:0}
+  .cmp-sel-rm{min-width:28px;min-height:28px;display:inline-grid;place-items:center}
   .cmp-search-wrap{width:100%;max-width:none}
-  #cmpSearchInput{height:39px;font-size:16px}
+  #cmpSearchInput{min-height:40px;height:auto;font-size:16px}
   #cmpSearchDrop{max-height:35dvh;z-index:20}
+  .cmp-drop-row{min-height:44px;padding:8px 10px}
   #cmpPresetsRow{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px}
   #cmpPresetsRow>*{white-space:nowrap;flex:none}
+  #cmpPresetsRow .mini-btn{min-height:36px;padding:5px 10px;font-size:12.5px}
   #cmpRuleSwitch{width:100%}
-  #cmpRuleSwitch button{flex:1}
+  #cmpRuleSwitch button{flex:1;min-height:36px;height:auto;padding:5px 6px;font-size:12.5px;white-space:normal;line-height:1.2}
   #cmpModalBody{padding:10px 12px 30px;min-height:0;overflow-y:auto;overscroll-behavior:contain}
   .cmp-charts-grid{display:flex;flex-direction:column}
   .cmp-card{width:100%;min-width:0}
@@ -318,16 +351,32 @@ dialog::backdrop{background:#010811b5;backdrop-filter:blur(5px)}
   .cmp-empty{padding:30px 10px}
   #note,#busy{bottom:calc(var(--nav) + 20px)}
 }
+@media(max-width:420px){
+  .dna-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dna-kpi b{font-size:clamp(15px,4.5vw,18px)}
+  .cmp-table thead th:first-child,.cmp-table tbody th{min-width:104px;max-width:136px;white-space:normal}
+}
 @media(max-width:360px){
+  header{padding-inline:12px}
+  .finder{inset-inline:12px}
+  #scenarios{padding-inline:12px}
+  #modeSwitch button{gap:4px;padding:4px;font-size:12.5px}
+  #miniSwitch{inset-inline:12px}
   .brand>span:first-of-type{font-size:17px}
-  .brand img{width:27px}
-  #langSelect{max-width:80px}
+  .brand img{width:26px}
+  .header-right{gap:4px}
+  #langSelect{max-width:78px;font-size:12.5px}
   #showBoard{gap:6px}
   #peekTitle{font-size:14px}
-  .panel-head{padding-inline:12px}
+  .panel-head,.dock-body,.rank-controls,#listSummary,.rank-foot{padding-inline:12px}
+}
+@media(max-width:350px){
+  .preset-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #mobileNav button{font-size:11px}
 }
 @media(max-height:745px) and (max-width:1000px) {
   :root{--peek:146px;--nav:calc(56px + var(--safe));--bar:calc(95px + var(--top));--mode-height:46px}
+  header{padding-bottom:44px}
   #podium{grid-template-rows:1fr 1fr}
   #podium button:nth-child(3){display:none}
   #snapshot{padding-top:6px}
@@ -335,14 +384,26 @@ dialog::backdrop{background:#010811b5;backdrop-filter:blur(5px)}
   #scenarios{padding-block:3px}
 }
 @media(max-height:620px) and (max-width:1000px){:root{--peek:0px}#snapshot{display:none}}
-@media(max-height:560px) and (orientation:landscape){
+@media(max-width:559px) and (max-height:520px){
+  :root{--bar:calc(88px + var(--top));--nav:calc(48px + var(--safe));--mode-height:44px}
+  header{padding-bottom:42px}
+  .finder{height:38px}
+  .panel-head{min-height:44px;padding:10px 12px 6px}
+  .dna-actions{position:static;margin-bottom:0;padding-block:8px 0}
+}
+@media(min-width:560px) and (max-height:560px){
   :root{--bar:50px;--mode-height:0px;--nav:52px;--peek:0px}
-  header{padding:0 14px}
-  .finder{height:36px;bottom:7px;left:32%;right:26%;width:auto}
-  #scenarios{background:none;left:8px;transform:none;top:54px;display:block;width:115px;padding:0}
+  header{padding:0 14px;gap:8px}
+  .brand img{width:26px}
+  .finder{position:relative;inset:auto;bottom:auto;flex:1 1 120px;min-width:0;max-width:430px;height:36px;width:auto}
+  #suggestions{max-height:calc(100dvh - var(--bar) - 12px)}
+  #scenarios{background:none;left:auto;inset-inline-start:8px;transform:none;top:54px;display:block;width:122px;padding:0}
   #modeSwitch{display:flex;flex-direction:column}
-  #stage #miniSwitch{left:auto}
+  #stage #miniSwitch{inset-inline-start:auto;inset-inline-end:16px;gap:8px;max-width:calc(100% - 158px)}
+  #stage #mobileFilter{max-width:none}
   #stage #leftDock,#stage #rightDock,#stage #dnaCard{width:min(445px,85vw)}
+  #stage #dnaCard:not([hidden]){max-height:calc(100dvh - var(--bar) - var(--nav) - 8px)}
+  .dna-actions{position:static;margin-bottom:0;padding-block:8px 0}
   #mobileNav{padding:0 80px}
   #snapshot{display:none}
   #compareDialog[open]{overflow:auto;display:block}
@@ -389,7 +450,8 @@ dialog::backdrop{background:#010811b5;backdrop-filter:blur(5px)}
   .cmp-picks{width:100%;flex:0 0 auto}
   #cmpTotal{display:block;border:1px solid var(--border);padding:4px 7px;border-radius:9px;color:var(--jade);background:#fffef9}
   #cmpSelectedBar .cmp-sel-chip~.cmp-sel-hint{display:none}
-  #cmpSelectedBar,#cmpPresetsRow{mask-image:linear-gradient(90deg,#000 calc(100% - 16px),transparent);padding-right:16px}
+  #cmpSelectedBar,#cmpPresetsRow{mask-image:linear-gradient(90deg,#000 calc(100% - 16px),transparent);padding-inline-end:16px}
+  html[dir=rtl] :is(#cmpSelectedBar,#cmpPresetsRow){mask-image:linear-gradient(270deg,#000 calc(100% - 16px),transparent)}
   #cmpLegend{font-size:11.5px;gap:4px 10px}
   #cmpMonthlyCanvas{height:192px}
   .cmp-tbar-head{flex-wrap:wrap;gap:3px}
@@ -400,12 +462,14 @@ dialog::backdrop{background:#010811b5;backdrop-filter:blur(5px)}
 
 /* Short viewports need independent scrolling for filters and results. */
 @media (max-width: 559px) and (max-height: 640px) {
+  #stage #rightDock .panel-head {min-height:52px; padding-block:12px 2px;}
   #stage #rightDock .rank-body {overflow:hidden;}
-  #stage #rightDock .rank-controls {min-height:44px; overflow-y:auto; gap:6px; padding-bottom:6px;}
+  #stage #rightDock .rank-controls {min-height:48px; max-height:calc(100% - 126px); overflow-y:auto; gap:6px; padding-bottom:6px;}
   #stage .rank-controls > * {flex-shrink:0;}
   #stage #listSummary {padding-block:2px 5px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; flex-shrink:0;}
   #stage #rankRows {min-height:56px;}
-  #stage .rank-foot {padding-block:3px; flex-shrink:0;}
+  #stage .rank-foot {padding-block:4px; min-height:40px; flex-shrink:0;}
+  #stage #btnMore {min-height:36px; padding:6px 10px;}
 }
 @media (min-width: 560px) and (max-height: 560px) {
   #stage #rightDock { width:min(880px, calc(100vw - 20px)); }
@@ -415,13 +479,14 @@ dialog::backdrop{background:#010811b5;backdrop-filter:blur(5px)}
     overflow:hidden;
   }
   #stage .rank-controls {
-    grid-area:1/1/4/2; min-width:0; min-height:0; overflow-y:auto;
-    padding:0 12px 10px; border-inline-end:1px solid var(--border);
+    grid-area:1/1/4/2; min-width:0; min-height:0; max-height:none; overflow-y:auto;
+    gap:5px; padding:0 12px 5px; border-inline-end:1px solid var(--border);
   }
   #stage .rank-controls > * { flex-shrink:0; }
   #stage #listSummary {grid-area:1/2; padding:4px 12px 8px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   #stage #rankRows {grid-area:2/2; min-height:0; overflow-y:auto;}
-  #stage .rank-foot {grid-area:3/2; padding:4px 10px;}
+  #stage .rank-foot {grid-area:3/2; padding:4px 12px; min-height:40px;}
+  #stage #btnMore {min-height:36px; padding:6px 10px;}
   #stage .rank-top-row {flex-wrap:wrap;}
   #stage .filtering #rankViewSwitch {flex:1 1 65%;}
   #stage .filtering #btnSortDir, #stage .filtering #btnViewportOnly {flex:1 1 42%;}
@@ -459,9 +524,10 @@ dialog::backdrop{background:#010811b5;backdrop-filter:blur(5px)}
     gap:5px 10px;padding:7px 14px;min-height:45px;border-radius:13px;font-size:13px}
   body:has(#busy:not([hidden])):not([data-sheet=map]) .finder{visibility:hidden}
 }
-@media (max-height:560px){
+@media (min-width:560px) and (max-height:560px){
   #busy,body:not([data-sheet=map]) #busy{padding:5px 10px;gap:4px 8px;font-size:12px;
     top:4px;left:53%;width:42%;min-height:41px;grid-template-columns:minmax(0,1fr) auto}
+  html[dir=rtl] #busy,html[dir=rtl] body:not([data-sheet=map]) #busy{left:47%}
   #busy .progress-symbol{display:none}
   #busy [role=progressbar]{grid-column:1/-1}
   #busy .progress-label{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
@@ -533,7 +599,7 @@ body:not(.loaded) #busy{top:44%;bottom:auto;left:50%;width:min(312px,calc(100vw 
 .site-links{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:1rem 0}.site-links a{color:#175944;font-size:14px;text-underline-offset:4px}
 
 /* Keep table geometry stable while a different scoring mode is loading. */
-#compareDialog[aria-busy=true] :is(#cmpModalBody,#cmpSelectedBar,#cmpLegend){visibility:hidden}
+#compareDialog[aria-busy=true] :is(#cmpModalBody,#cmpLegend){visibility:hidden}
 
 .dna-actions .poster-action,.cmp-head-right .poster-action{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:36px;height:35px;padding:0 9px;border:1px solid #17594457;color:#175944;background:#dce8dd;border-radius:9px;flex:none;font-size:12px;font-weight:600;white-space:nowrap}
 .poster-action svg{width:17px;height:17px;flex:none}
@@ -585,7 +651,8 @@ button.on,.seg button.on,#leftTabSwitch button.on,#rankViewSwitch button.on{back
 .geo-row{display:grid;grid-template-columns:1fr 1fr 1.14fr;gap:6px;align-items:end}
 .geo-row label{min-width:0;display:grid;gap:4px;grid-template-columns:100%}
 .geo-row label span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;font-weight:550;color:var(--muted)}
-.geo-row select,.search-row input{width:100%;min-width:0;padding:4px 4px;background:#fffef9;font-size:12.5px;border-radius:5px}
+.geo-row select,.search-row input{width:100%;min-width:0;padding:4px 6px;background:#fffef9;font-size:12.5px;border-radius:5px}
+.geo-row select{padding-inline-end:16px}
 .geo-row select.selected{color:#154d39;background:#edf4ec;border-color:#89a18f;font-weight:600}
 #listSummary{font-size:12px;overflow-wrap:anywhere}
 .r-row:first-child .r-rank,.topCity:first-child .placeNo{background:#175944;color:#fffef9}
@@ -602,15 +669,35 @@ button.on,.seg button.on,#leftTabSwitch button.on,#rankViewSwitch button.on{back
 .legend-ticks span:nth-child(2){left:25%}
 .legend-ticks span:nth-child(4){left:75%}
 .legend-ticks span:last-child{left:100%;transform:translateX(-100%)}
-@media(max-width:960px){
+@media(max-width:1000px),(max-height:560px){
   .brand>span:first-of-type{font-size:clamp(17px,5.4vw,22px)}
   #modeSwitch{box-shadow:none}
-  .geo-row select{height:38px;font-size:13px}
   .rank-controls{gap:8px}
+  .rank-top-row{flex-wrap:wrap}
+  #stage #rankViewSwitch{flex:1 1 135px}
+  #rankViewSwitch button{min-height:34px;height:auto;padding:5px 6px;font-size:13px;line-height:1.2}
+  #shareBoard{min-height:38px;min-width:38px;height:38px;width:38px}
+  #filterRanks{min-height:38px;height:auto;padding:4px 10px;font-size:12.5px;white-space:nowrap;flex-shrink:0}
+  #stage .filtering #btnSortDir,#stage .filtering #btnViewportOnly{min-height:38px;height:auto;padding:6px 8px;font-size:12.5px;white-space:normal;line-height:1.2;text-align:center}
+  .geo-row{grid-template-columns:minmax(0,1fr) minmax(0,.96fr) minmax(0,1.04fr)}
+  .geo-row select{min-height:40px;height:auto;font-size:13px;padding-block:6px;padding-inline:6px 16px}
+  .search-row input{min-height:40px;height:auto;font-size:16px;padding:6px 10px}
+  #resetFilters{min-height:40px;height:auto;padding:6px 12px;font-size:13px;white-space:nowrap;flex-shrink:0}
+  .dna-actions #btnPinCompare{max-width:none;flex:1 1 auto;min-height:40px}
+  .dna-actions .poster-action,.cmp-head-right .poster-action{min-height:38px;height:auto;padding:6px 10px}
+  .dna-actions .poster-action{min-height:40px}
   #mobileNav button[aria-current=page]::before{box-shadow:none}
 }
-@media(max-width:365px){
+@media(max-width:559px) and (max-height:640px), (min-width:560px) and (max-height:410px){
+  #stage .filtering :is(#shareBoard,#filterRanks,#btnSortDir,#btnViewportOnly,#cityRuleSwitch button,.geo-row select,.search-row input,#resetFilters){min-height:33px;height:auto;padding-block:3px}
+  #stage #rightDock .rank-controls{gap:4px;padding-bottom:2px}
+  #stage #cityRuleSwitch button{font-size:12px;padding-inline:2px}
+  #stage #selScope{font-size:12px;padding-inline:3px}
+  #stage #rightDock .panel-head{padding-block-end:2px}
+}
+@media(max-width:340px){
   .geo-row{gap:4px}
-  .geo-row select{font-size:12px;padding-inline:2px}
-  #filterRanks{font-size:11px;padding-inline:5px}
+  .geo-row select{font-size:12.5px;padding-inline:4px 14px}
+  #filterRanks{font-size:12px;padding-inline:7px}
+  #cityRuleSwitch button{font-size:12px;padding:5px 4px}
 }

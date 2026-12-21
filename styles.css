@@ -217,6 +217,7 @@ input[type="range"].single { width: 126px; accent-color: var(--jade); cursor: po
   flex-shrink: 0;
 }
 .adv-accordion[open] summary::before { transform: rotate(90deg); color: var(--jade); }
+html[dir="rtl"] .adv-accordion:not([open]) summary::before { transform: scaleX(-1); }
 .adv-accordion summary .adv-pill { margin-inline-start: auto; }
 .adv-accordion summary::-webkit-details-marker { display: none; }
 .adv-pill {
@@ -767,6 +768,7 @@ html[dir="rtl"] .dna-loss-leg span i { margin-right: 0; margin-left: 3px; }
 @media (max-width: 900px) {
   .cmp-charts-grid, .cmp-utci-layout { grid-template-columns: 1fr; }
   .cmp-search-wrap { width: 100%; }
+  .cmp-search-drop { width: 100%; left: 0; right: 0; }
 }
 
 @media (max-width: 1640px) {

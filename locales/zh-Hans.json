@@ -154,7 +154,7 @@
   "right.title.livable": "城市宜居榜",
   "btn.export": "导出",
   "rule.top30": "优选 30%",
-  "rule.top30Title": "连续截断前30%最优人口聚居区均值",
+  "rule.top30Title": "从得分最高的片区开始，取全市 30% 的人口计算加权平均分",
   "rule.all100": "全城平均",
   "rule.all100Title": "全城100%人口加权均值",
   "rule.max": "最佳片区",

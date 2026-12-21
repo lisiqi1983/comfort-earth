@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 
 
 CASES = ('board', 'city', 'countries', 'viewport-wide', 'viewport-narrow', 'gazetteer', 'point',
-         'comparison', 'zone', 'winter', 'week', 'travel', 'livable')
+         'comparison', 'zone', 'winter', 'week', 'travel', 'livable', 'living-default', 'travel-default')
 READY = """() => {
     const s = window.__EARTH_V2__?.state;
     return document.body.classList.contains('loaded') && s?.ranked.length &&
@@ -232,6 +232,18 @@ def link_from(page, case):
 
 def exercise(browser, base, case):
     print('Checking', case, flush=True)
+    if case in ('living-default', 'travel-default'):
+        mode = 'livable' if case == 'living-default' else 'travel'
+        with visit(browser, base + '?lang=zh-Hans', False) as sender:
+            sender.click(f'#modeSwitch [data-mode={mode}]')
+            sender.wait_for_function(READY)
+            expected = sender.evaluate(SNAPSHOT, False)
+            assert expected['filters'][0] == ('top30' if mode == 'livable' else 'all100')
+        url = base + '?lang=zh-Hans#v=1&board=1&mode=' + mode
+        with visit(browser, url, True) as recipient:
+            actual = recipient.evaluate(SNAPSHOT, False)
+            assert actual == expected, (case, [k for k in expected if expected[k] != actual[k]])
+        return
     with visit(browser, base + '?lang=zh-Hans&utm_source=qa_private', case == 'viewport-narrow') as sender:
         prepare(sender, case)
         expected = capture(sender, case)
@@ -241,6 +253,16 @@ def exercise(browser, base, case):
             assert list(map(float, frame.split(','))) == expected['frame'], (case, 'encoded viewport', frame, expected['frame'])
     with visit(browser, url, case != 'viewport-narrow') as recipient:
         actual = capture(recipient, case)
+        if case == 'viewport-narrow':
+            # The recipient keeps the sender's extent until navigating elsewhere.
+            assert recipient.evaluate("!!window.__EARTH_V2__.state.sharedFrame")
+            find(recipient, '巴黎')
+            recipient.wait_for_function("""() => {
+                const {state:s,engine3d:g}=window.__EARTH_V2__;
+                return !s.sharedFrame && !g.camera.animKey && s.viewportOnly &&
+                    s.rankedFrame[0] === g.camera.lat && s.rankedFrame[1] === g.camera.lon &&
+                    s.probe?.entry?.city.iso3 === 'FRA' && s.probe.entry._scopedRank > 0;
+            }""", timeout=15000)
     if expected['count'] != actual['count']:
         def ids(data):
             return {row.split(':')[0] for row in data['board']}

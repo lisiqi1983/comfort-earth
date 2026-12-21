@@ -205,7 +205,7 @@ import { scoreToCss, scoreToMapTextCss } from '../algo/scoring_spec.js';
       this.zoneScreenHits = [];
       this.comparePinHits = [];
 
-      this.searchActive = false;
+      this.searchIds = null;
       this.showAdmin0 = true;
       this.showAdmin1 = true;
 
@@ -259,21 +259,22 @@ import { scoreToCss, scoreToMapTextCss } from '../algo/scoring_spec.js';
      * Update ranked city item references in-place on the existing quadtree
      * without rebuilding the spatial index on every weekly animation frame.
      */
-    updateRankedScores(ranked) {
+    updateRankedScores(ranked, allRankedIds) {
       const list = ranked || [];
-      if (!this.quadtree || !this._rankedEntries || this._rankedEntries.length !== list.length) {
-        this.setRankedCities(list);
+      if (!this.quadtree || this._rankedEntries?.length !== list.length ||
+          this.allRankedIds?.size !== allRankedIds.size) {
+        this.setRankedCities(list, allRankedIds);
         return;
       }
-      const byId = new Map();
-      for (let i = 0; i < list.length; i++) {
-        byId.set(list[i].city.id, list[i]);
-      }
+      this.allRankedIds = allRankedIds;
+      // With no region or viewport restriction the app already built this map.
+      const byId = list.length === allRankedIds.size ? allRankedIds : new Map();
+      if (byId !== allRankedIds) for (const item of list) byId.set(item.city.id, item);
       for (let i = 0; i < this._rankedEntries.length; i++) {
         const e = this._rankedEntries[i];
         const next = byId.get(e.city.id);
         if (!next) {
-          this.setRankedCities(list);
+          this.setRankedCities(list, allRankedIds);
           return;
         }
         e.item = next;
@@ -373,13 +374,16 @@ import { scoreToCss, scoreToMapTextCss } from '../algo/scoring_spec.js';
       this._dirtyVersion++;
     }
 
-    setSearchActive(flag) {
-      const next = Boolean(flag);
-      if (this.searchActive !== next) {
-        this.searchActive = next;
-        this._dirtyVersion++;
-      }
+    // Names only affect visibility and hit testing. Reuse the spatial index
+    // while typing, including its deduplicated gazetteer.
+    setSearchResults(rows) {
+      if (!rows && !this.searchIds) return;
+      this.searchIds = rows ? new Set(rows.map(r => r.city.id)) : null;
+      this._dirtyVersion++;
+      this.engine.requestRender();
     }
+
+    get searchActive() { return this.searchIds !== null; }
 
     setBorderVisibility(show0, show1) {
       this.showAdmin0 = Boolean(show0);
@@ -602,6 +606,7 @@ import { scoreToCss, scoreToMapTextCss } from '../algo/scoring_spec.js';
         for (let i = 0; i < candidates.length; i++) {
           const ent = candidates[i];
           const c = ent.city;
+          if (ent.isRanked && this.searchIds && !this.searchIds.has(c.id)) continue;
           const dLat = Math.abs(c.lat - lat);
           const limit = ent.isRanked ? bestRankedDist : bestGazDist;
           if (dLat > limit) continue;
@@ -622,6 +627,7 @@ import { scoreToCss, scoreToMapTextCss } from '../algo/scoring_spec.js';
         for (let i = 0; i < this.rankedCities.length; i++) {
           const item = this.rankedCities[i];
           const c = item.city;
+          if (this.searchIds && !this.searchIds.has(c.id)) continue;
           const dLat = Math.abs(c.lat - lat);
           if (dLat > bestRankedDist) continue;
           let dLon = Math.abs(c.lon - lon);
@@ -874,6 +880,7 @@ import { scoreToCss, scoreToMapTextCss } from '../algo/scoring_spec.js';
         for (let i = 0; i < queried.length; i++) {
           const entry = queried[i];
           const c = entry.city;
+          if (entry.isRanked && this.searchIds && c.id !== selId && !this.searchIds.has(c.id)) continue;
           const q0 = eng.projectUnit(entry.ux, entry.uy, entry.uz, 0);
           if (q0 && (q0[0] < leftPad - 40 || q0[0] > W - rightPad + 40 || q0[1] < 10 || q0[1] > H + 380)) continue;
           if (!q0 && dist >= 0.25) continue;

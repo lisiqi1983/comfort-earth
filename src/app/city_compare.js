@@ -776,9 +776,8 @@ export class CityCompareController {
     this.$('compareDialog').setAttribute('aria-busy', String(state.ranksPending));
     if (state.ranksPending) {
       if (ctxPill) ctxPill.textContent = this.$('busy').querySelector('.progress-label').textContent || '…';
-      return;
-    }
-    if (ctxPill) {
+      this._hideMonthlyHover();
+    } else if (ctxPill) {
       const bandTxt = this.$('bandReadout').textContent;
       const periodTxt = state.weeklyMode
         ? this.t('week.clockBadge', { w: state.currentWeek })
@@ -788,7 +787,11 @@ export class CityCompareController {
       ctxPill.textContent = `${this.t('mode.' + p.mode)}${metTxt} · ${bandTxt} · ${periodTxt} · ${ruleTxt}`;
     }
 
-    const profiles = state.compareList.map((item) => this.resolveProfile(item));
+    // Keep the chips editable while recalculating. Show scores and charts only
+    // once they all refer to the new settings.
+    const profiles = state.ranksPending
+      ? state.compareList.map(({key, color, city, label}) => ({key, color, shortName: city ? I18N.cityName(city) : label}))
+      : state.compareList.map((item) => this.resolveProfile(item));
     this._lastProfiles = profiles;
     if(profiles.some(x=>x.monthlyLoadedCount<12) && this.isOpen()) this.ensureMonthlyReady();
 
@@ -803,7 +806,7 @@ export class CityCompareController {
         selBar.innerHTML = profiles.map((pr, idx) => `
           <span class="cmp-sel-chip" style="--cmp-c:${pr.color}">
             <span class="cmp-sel-idx" style="background:${pr.color}">${idx + 1}</span>
-            <button type="button" class="cmp-sel-fly" data-cmp-fly="${escapeHtml(pr.key)}" title="${escapeHtml(this.t('cmp.flyTip'))}">
+            <button type="button" class="cmp-sel-fly" ${state.ranksPending ? 'disabled' : ''} data-cmp-fly="${escapeHtml(pr.key)}" title="${escapeHtml(this.t('cmp.flyTip'))}">
               <b>${escapeHtml(pr.shortName)}</b>
               <span class="cmp-sel-sc">${Number.isFinite(pr.score) ? pr.score.toFixed(1) : '—'}</span>
             </button>
@@ -815,8 +818,8 @@ export class CityCompareController {
 
     const emptyEl = this.$('cmpEmpty');
     const contentEl = this.$('cmpContent');
-    if (!profiles.length) {
-      if (emptyEl) emptyEl.hidden = false;
+    if (!profiles.length || state.ranksPending) {
+      if (emptyEl) emptyEl.hidden = profiles.length > 0;
       if (contentEl) contentEl.hidden = true;
       return;
     }
@@ -1514,7 +1517,7 @@ export class CityCompareController {
     };
     overlay.setProbe(item.lat, item.lon);
     renderDnaCard(item.row, item.col, null, null, null, [item.lat, item.lon], item.elevOverrideM ?? null);
-    engine3d.flyTo(item.lat, item.lon, 0.12, Math.max(engine3d.pitch, 42), engine3d.heading, 780);
+    this.deps.navigateTo(item.lat, item.lon, 0.12, Math.max(engine3d.pitch, 42), engine3d.heading, 780);
   }
 
   _searchCandidates(rawQuery) {

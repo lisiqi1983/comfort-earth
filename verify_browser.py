@@ -1,4 +1,5 @@
 """Optional end-to-end checks with an isolated Playwright Chromium profile."""
+import argparse
 import csv
 import io
 import os
@@ -10,7 +11,7 @@ from playwright.sync_api import sync_playwright
 from preview import Preview, Server
 
 
-def exercise(browser, base, mobile):
+def exercise(browser, base, mobile, *, ui_only=False):
     page = browser.new_page(viewport={"width": 360 if mobile else 1440, "height": 680 if mobile else 900},
                             locale="zh-CN", is_mobile=mobile, has_touch=mobile)
     page.set_default_timeout(60000)
@@ -91,13 +92,38 @@ def exercise(browser, base, mobile):
         page.focus("#find")
         page.press("#find", "Escape")
         assert page.is_visible("#dnaCard")
+        # Exercise the closed-drawer state independently of the responsive
+        # layout, which nests the drawer inside the detail card.
+        page.eval_on_selector("#btnCloseZones", "e=>e.click()")
+        hit("#modeSwitch [data-mode=livable]")
+        page.wait_for_function("!app.state.ranksPending && app.state.params.mode==='livable'")
+        assert state("!s.selectedCity && s.probe.entry===s.rankedById.get(8296) && s.cityRule==='top30'")
+        hit("#modeSwitch [data-mode=thermal]")
+        page.wait_for_function("!app.state.ranksPending && app.state.params.mode==='thermal'")
     panel("board")
     hit("#filterRanks")
-    for query, expected in [("Xi An", "西安"), ("Xun Dian", "寻甸"), ("尋甸", "寻甸"), ("Kūn míng", "昆明")]:
+    page.evaluate("window.beforeSearch = app.overlay.quadtree")
+    for query, expected in [("Ｋｕｎｍｉｎｇ", "昆明"), ("Xi An", "西安"), ("Xun Dian", "寻甸"), ("尋甸", "寻甸"), ("Kūn míng", "昆明")]:
         page.fill("#citySearch", query)
         assert state("s.filtered[0]?.city.zh") == expected, query
+    # A city name that matches no country rows must not activate a hidden city.
+    page.fill("#citySearch", "寻甸")
+    prior = state("s.selectedCity?.city.id")
+    hit("#rankViewSwitch [data-view=countries]")
+    assert state("s.filteredCountries.length") == 0
+    page.press("#citySearch", "Enter")
+    assert state("s.rankView") == "countries" and state("s.selectedCity?.city.id") == prior
+    hit("#rankViewSwitch [data-view=cities]")
     page.fill("#citySearch", "")
+    assert page.evaluate("app.overlay.quadtree === beforeSearch && !app.overlay.searchActive")
+    # A fallback place must obey the same filters as ranked cities.
+    page.fill("#citySearch", "玉门")
+    assert state("s.gazetteerMatches[0]?.city.iso3") == "CHN"
+    page.select_option("#selGeoCountry", "FRA")
+    assert state("s.gazetteerMatches.length") == 0
     page.select_option("#selGeoCountry", "CHN")
+    assert state("s.gazetteerMatches.length") == 1
+    page.fill("#citySearch", "")
     assert state("s.scopeCount") == 2109
     if not mobile:
         assert "#3" in page.inner_text("#dnaSub")
@@ -127,6 +153,13 @@ def exercise(browser, base, mobile):
     hit("#cmpSearchDrop .cmp-drop-row:first-child")
     page.press("#cmpSearchInput", "Enter")
     assert state("s.compareList.map(c=>c.city.id)") == [8296, 6030, 152]
+    # Hold the pending state during removal so this test does not depend on network speed.
+    page.evaluate("app.state.ranksPending=true; app.cityCompare.renderModal()")
+    hit("#cmpSelectedBar .cmp-sel-chip:first-child .cmp-sel-rm")
+    assert state("s.compareList.length") == page.locator("#cmpSelectedBar .cmp-sel-chip").count() == 2
+    assert not page.is_visible("#cmpContent") and page.is_disabled("#btnCmpExport")
+    page.evaluate("app.state.ranksPending=false; app.cityCompare.renderModal()")
+    assert page.is_visible("#cmpContent")
     hit("#btnCmpClose")
     find("玉门")
     original = [page.inner_text(sel) for sel in ("#dnaTitle", "#dnaSub")]
@@ -178,6 +211,14 @@ def exercise(browser, base, mobile):
         return getComputedStyle(slider).direction === 'rtl' &&
           Math.abs((r.right - bar.getBoundingClientRect().right) - (7.5 + (r.width-15)*fraction)) < 2;
     }""")
+    if not ui_only:
+        check_water(page)
+    assert not errors, errors
+    page.context.close()
+    print("Mobile" if mobile else "Desktop", "search, ranking, comparison, CSV, shared links and RTL passed.")
+
+
+def check_water(page):
     # Nam Co crosses the join between two hydro tiles. The joint should
     # remain open water. The shallows must follow the actual shore.
     page.evaluate("__EARTH_V2__.engine3d.flyTo(30.73,90.65,0.04,22,0,50)")
@@ -214,12 +255,13 @@ def exercise(browser, base, mobile):
     assert page.evaluate("app.engine3d.surface.preview.water===footprint"), "Footprint dropped during zoom"
     page.evaluate("app.engine3d.flyTo(30.55,114.30,.23,0,0,80)")
     page.wait_for_function("!app.engine3d.surface.worker && !app.engine3d.surface.layer && !app.engine3d.surface.preview")
-    assert not errors, errors
-    page.context.close()
-    print("Mobile" if mobile else "Desktop", "search, ranking, comparison, CSV, shared links and RTL passed.")
+    print("Lake, river, close-up water and zoom checks passed.")
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ui-only", action="store_true", help="Skip water rendering tests that require the full water archive")
+    args = parser.parse_args()
     with Server(("127.0.0.1", 0), Preview) as server, sync_playwright() as pw:
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
@@ -227,7 +269,7 @@ if __name__ == "__main__":
             browser = pw.chromium.launch(headless=True, executable_path=os.environ.get("COMFORT_CHROMIUM"),
                                          args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
             for mobile in (False, True):
-                exercise(browser, f"http://127.0.0.1:{server.server_port}/", mobile)
+                exercise(browser, f"http://127.0.0.1:{server.server_port}/", mobile, ui_only=args.ui_only)
             browser.close()
         finally:
             server.shutdown()

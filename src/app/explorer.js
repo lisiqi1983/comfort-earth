@@ -54,6 +54,11 @@ export function installExplorer(app,I,places,selectGaz){
   const {state:s,engine3d:g,overlay}=app;
   let ui={},timer,focusIndex=-1,priorFit,watchResize,ready=false;
   const body=document.body, finder=$('find'), suggestions=$('suggestions'), sheet=()=>body.dataset.sheet;
+  const vv=window.visualViewport;
+  finder.enterKeyHint='search';
+  finder.setAttribute('autocapitalize','off');
+  finder.setAttribute('autocorrect','off');
+  finder.setAttribute('aria-autocomplete','list');
   const recentKey='comfort.recent.v1';
   let recent=[];
   try{recent=JSON.parse(localStorage.getItem(recentKey)||'[]').slice(0,4);}catch{}
@@ -70,6 +75,7 @@ export function installExplorer(app,I,places,selectGaz){
     const list=(labels[I.getLang()]||labels.en).split('|');
     ui=Object.fromEntries(keys.map((k,i)=>[k,list[i]]));
     els('[data-ui]').forEach(e=>e.textContent=ui[e.dataset.ui]);
+    suggestions.setAttribute('aria-label',ui.find);
     finder.placeholder=ui.search; finder.setAttribute('aria-label',ui.search);
     const label=({'zh-Hans':'海报','zh-Hant':'海報',en:'Poster',es:'Póster',pt:'Pôster',ar:'ملصق',
       fr:'Affiche',de:'Poster',ja:'ポスター',ko:'포스터',ru:'Постер'})[I.getLang()] || 'Poster';
@@ -116,6 +122,13 @@ export function installExplorer(app,I,places,selectGaz){
   }
   fit(true);
   new ResizeObserver(()=>{cancelAnimationFrame(watchResize);watchResize=requestAnimationFrame(()=>fit());}).observe($('stage'));
+  function fitSuggestions(){
+    if (suggestions.hidden) return;
+    const available = vv && narrow.matches ? vv.offsetTop + vv.height - suggestions.getBoundingClientRect().top - 10 : 0;
+    suggestions.style.maxHeight = available > 0 ? 'min(59dvh,450px,'+Math.floor(available)+'px)' : '';
+  }
+  vv?.addEventListener('resize',fitSuggestions);
+  vv?.addEventListener('scroll',fitSuggestions);
   function closeFinder(){
     suggestions.hidden=true;finder.setAttribute('aria-expanded','false');finder.removeAttribute('aria-activedescendant');focusIndex=-1;
     body.classList.remove('finding');
@@ -190,7 +203,7 @@ export function installExplorer(app,I,places,selectGaz){
   function row(r, index, small=false) {
     const b=node('button',small?'topCity':'searchResult'), c=r.city || r;
     b.type='button';
-    if(!small){b.id='result-'+index;b.tabIndex=-1;b.setAttribute('role','option');}
+    if(!small){b.id='result-'+index;b.tabIndex=-1;b.setAttribute('role','option');b.setAttribute('aria-selected','false');b.dataset.city=c.id;}
     if(small)b.append(node('span','placeNo',r._scopedRank || r.rank));
     else {const ic=node('span','spot');ic.innerHTML=glyph('pin');b.append(ic);}
     const label=node('span','where');
@@ -204,7 +217,13 @@ export function installExplorer(app,I,places,selectGaz){
     b.onclick=()=>choose(r);
     return b;
   }
-  function suggest(){
+  // Avoid a synchronous layout on every keystroke. The popup's position only
+  // changes when it opens or the visual viewport changes (e.g. the keyboard).
+  let scrolled=false;
+  suggestions.addEventListener('scroll',()=>{scrolled=suggestions.scrollTop>0;});
+  function suggest(refresh=false){
+    const opening=suggestions.hidden;
+    const selected=refresh && suggestions.querySelector('[aria-selected=true]')?.dataset.city;
     const q=I.searchKey(finder.value);
     $('clearFind').hidden=!finder.value;
     suggestions.replaceChildren();
@@ -217,6 +236,7 @@ export function installExplorer(app,I,places,selectGaz){
       if(history.length) {add(ui.recent);history.forEach((x,i)=>suggestions.append(row(x,i)));}
       const top=(s.scopedCities || s.ranked).slice(0,8)
         .filter(r=>!recent.includes(r.city.id)).slice(0,4);
+      if(!history.length&&!top.length) add(I.t('rank.emptyFiltered'));
       if(top.length) add(I.t('right.title.'+s.params.mode));
       top.forEach((x,i)=>suggestions.append(row(x,i+history.length)));
     } else {
@@ -232,18 +252,33 @@ export function installExplorer(app,I,places,selectGaz){
       results.forEach((r,i)=>suggestions.append(row(r,i)));
     }
     suggestions.hidden=false;body.classList.add('finding');finder.setAttribute('aria-expanded','true');
+    if(opening)fitSuggestions();
+    if(selected){
+      const rows=els('#suggestions button');
+      const idx=rows.findIndex(r=>r.dataset.city===selected);
+      if(idx>=0)return setActive(rows,idx);
+    }
+    if(scrolled)suggestions.scrollTop=0;
   }
-  finder.addEventListener('focus',suggest);finder.addEventListener('input',suggest);
+  function setActive(rows,index){
+    focusIndex=index;
+    rows.forEach((r,i)=>r.setAttribute('aria-selected',String(i===index)));
+    rows[index].scrollIntoView({block:'nearest'});
+    finder.setAttribute('aria-activedescendant',rows[index].id);
+  }
+  finder.addEventListener('focus',()=>suggest());
+  finder.addEventListener('input',e=>{if(!e.isComposing)suggest()});
+  finder.addEventListener('compositionend',()=>{
+    if(document.activeElement===finder) suggest();
+  });
   finder.onkeydown=e=>{
-    if(e.isComposing)return;
+    if(e.isComposing || e.keyCode===229 || suggestions.hidden)return;
     const results=els('#suggestions button');
-    if(e.key==='Enter'){e.preventDefault();results[Math.max(0,focusIndex)]?.click();}
+    if(e.key==='Enter'&&!e.repeat){e.preventDefault();results[Math.max(0,focusIndex)]?.click();}
     if(['ArrowDown','ArrowUp'].includes(e.key)&&results.length) {
       e.preventDefault();
       const delta = e.key === 'ArrowDown' ? 1 : -1;
-      focusIndex = (Math.max(delta < 0 ? 0 : -1, focusIndex) + delta + results.length) % results.length;
-      results.forEach((r,i)=>r.setAttribute('aria-selected',String(i===focusIndex)));
-      results[focusIndex].scrollIntoView({block:'nearest'});finder.setAttribute('aria-activedescendant',results[focusIndex].id);
+      setActive(results,(Math.max(delta < 0 ? 0 : -1, focusIndex) + delta + results.length) % results.length);
     }
   };
   $('clearFind').onclick=()=>{finder.value='';finder.focus();suggest()};
@@ -256,7 +291,7 @@ export function installExplorer(app,I,places,selectGaz){
     if(e.relatedTarget && !e.relatedTarget.closest('.finder'))closeFinder();
   });
   document.addEventListener('keydown',e=>{
-    if(e.isComposing || e.defaultPrevented || document.querySelector('dialog[open]'))return;
+    if(e.isComposing || e.keyCode===229 || e.defaultPrevented || document.querySelector('dialog[open]'))return;
     if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest('input,select,textarea,[contenteditable]')){
       e.preventDefault();
       if(narrow.matches)panel('map');
@@ -276,7 +311,7 @@ export function installExplorer(app,I,places,selectGaz){
   function refresh(){
     if (!s.ranked.length)return;
     if(!ready){ready=true;$('waiting').hidden=true;body.classList.add('loaded');countEvent('ready');}
-    if(!suggestions.hidden && !s.ranksPending) suggest();
+    if(!suggestions.hidden && !s.ranksPending) suggest(true);
     const p=s.params;
     tag.textContent=ui.climate+'  '+$('selYears').value.replace('-','–');
     const countries=s.rankView==='countries';
@@ -293,9 +328,13 @@ export function installExplorer(app,I,places,selectGaz){
     });
     $('podium').replaceChildren(...(top.length?top:[node('span','emptyPeek',I.t('rank.emptyFiltered'))]));
     const annual = $('selYears').value === '2006-2025' ? ui.year : $('selYears').value.replace('-','–');
-    $('mobileParams').textContent=(p.start===1&&p.end===12?annual:I.monthShort(p.start)+(p.start===p.end?'':'–'+I.monthShort(p.end)))+'  ·  '+$('bandReadout').textContent;
+    const period=(p.start===1&&p.end===12?annual:I.monthShort(p.start)+(p.start===p.end?'':'–'+I.monthShort(p.end)));
+    const band=node('bdi','',$('bandReadout').textContent);
+    band.dir='ltr';
+    $('mobileParams').replaceChildren(period+'  ·  ',band);
     const total=s.rankView==='cities'?s.scopeCount:s.rankedCountries.length;
     const country=$('selGeoCountry'), region=$('selGeoRegion');
+    if(region.options.length)region.options[0].textContent=ui.world;
     if(country.options.length)country.options[0].textContent=ui.allCountries;
     const area=s.geoCountry!=='all'?country.selectedOptions[0]?.textContent?.replace(/ \(\d+\)$/,''):
       s.geoRegion!=='all'?region.selectedOptions[0]?.textContent:ui.world;

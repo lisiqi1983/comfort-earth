@@ -100,6 +100,8 @@ python verify_browser.py
 ```
 
 Set `COMFORT_CHROMIUM` to use a specific Chromium executable.
+If the close-up water archive is unavailable, `python verify_browser.py --ui-only`
+runs the desktop and mobile checks without the close-up water test.
 With `python preview.py` running, execute `python verify_share.py http://127.0.0.1:8771/`
 to test fresh browser contexts on both sides of a share. Run
 `python -B deploy/test_metrics.py` to check the optional analytics using synthetic data.
