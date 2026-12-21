@@ -137,14 +137,15 @@ export class TilePyramidCache {
     return entry;
   }
 
-  setReady(key, z, tex, { isSingleton = false, isEmpty = false } = {}) {
+  // Budget by texture area in baseline tile units.
+  setReady(key, z, tex, { isSingleton = false, isEmpty = false, cost = 1 } = {}) {
     const prev = this.entries.get(key);
     const wasReal = Boolean(prev && !prev.isSingleton && prev.state === 'ready');
     if (prev && prev.tex && !prev.isSingleton && prev.tex !== tex) {
       this.gl.deleteTexture(prev.tex);
     }
-    this.realCount = Math.max(0, this.realCount + (!isSingleton ? 1 : 0) - (wasReal ? 1 : 0));
-    const entry = { tex, state: 'ready', isSingleton, isEmpty, lastUsed: this.frameId, z };
+    this.realCount = Math.max(0, this.realCount + (!isSingleton ? cost : 0) - (wasReal ? prev.cost : 0));
+    const entry = { tex, state: 'ready', isSingleton, isEmpty, cost, lastUsed: this.frameId, z };
     this.entries.set(key, entry);
     return entry;
   }
@@ -195,12 +196,11 @@ export class TilePyramidCache {
       }
       if (reals.length > 0) {
         reals.sort((a, b) => a[1].lastUsed - b[1].lastUsed);
-        const drop = Math.min(this.realCount - this.maxTiles, reals.length);
-        for (let i = 0; i < drop; i++) {
+        for (let i = 0; i < reals.length && this.realCount > this.maxTiles; i++) {
           const [k, v] = reals[i];
           if (v.tex) this.gl.deleteTexture(v.tex);
           this.entries.delete(k);
-          this.realCount--;
+          this.realCount -= v.cost;
         }
       }
     }

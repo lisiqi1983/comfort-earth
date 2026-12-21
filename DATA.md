@@ -79,7 +79,7 @@ the display language does not change the ID, grid cells or population weights.
 
 ## Rebuild detailed lake shores
 
-The v1.4 city archive already includes the refined shores. To reproduce the
+The city archives from v1.4 onward include the refined shores. To reproduce the
 layer, start with the `data/hydro_v1.bin.gz` file from the
 [v1.3 city archive](https://github.com/lisiqi1983/comfort-earth/releases/download/v1.3.0/comfort-earth-v23-cities.zip).
 Place it under `data/` alongside the installed manifest. The builder requires
@@ -98,6 +98,21 @@ or island checks. The script writes `data/hydro_shores.bin.gz` and updates
 deployment. The browser loads only the selected water layer on zoom.
 Shore shading is illustrative. Water colours encode neither measured
 depth nor comfort scores.
+
+## Rebuild river geometry
+
+The v1.5 city archive includes the updated river layer. To reproduce it, use
+the layer from the previous step or v1.4, Shapely 2.1, pyogrio, geopandas
+and [Natural Earth rivers at 1:10m](https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-rivers-lake-centerlines/).
+
+```sh
+python build_rivers.py ne_10m_rivers_lake_centerlines_scale_rank.zip data/hydro_shores.bin.gz rivers.bin.gz
+```
+
+The builder joins line segments and trims overlaps at lakes. It preserves
+the lake and glacier sections. Use the resulting file as
+`data/hydro_shores.bin.gz` and run `python verify.py`. The lines are
+generalized cartography. Stroke width is illustrative.
 
 ## Update the WebAssembly projection
 

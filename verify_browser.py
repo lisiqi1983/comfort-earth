@@ -150,6 +150,20 @@ def exercise(browser, base, mobile):
         assert ready, "Weekly export stayed disabled after a drag"
         hit("#btnWeekClose")
         page.wait_for_function("!__EARTH_V2__.state.ranksPending")
+    # Check actual localized labels after switching from Chinese, including
+    # an inherited gazetteer alias and an unrelated homonym in another province.
+    assert page.evaluate("""async () => {
+        const I = (await import('./src/app/i18n.js')).EarthI18N;
+        const {findCities} = await import('./src/app/centres.js');
+        const app = window.__EARTH_V2__;
+        await app.applyLanguage('en');
+        const s = app.state, city = id => s.catalogById.get(id);
+        return I.mapCityName(city(9940))==='Huaihua' && I.mapCityName(city(9300))==='Guiyang'
+          && I.cityName(city(9300))==='Guiyang (Guizhou)' && I.cityName(city(10944))==='Guiyang (Hunan)'
+          && findCities(s,I,'Guiyang Hunan')[0]?.city.id===10944
+          && findCities(s,I,'Yingkou').every(r=>r.city.id!==9940)
+          && findCities(s,I,'Yingkou')[0]?.city.id===10170;
+    }""")
     page.select_option("#langSelect", "ar")
     page.wait_for_function("document.documentElement.dir==='rtl'")
     panel("prefs")
@@ -167,14 +181,17 @@ def exercise(browser, base, mobile):
     page.wait_for_function("__EARTH_V2__.engine3d.hydroTiles.hasData")
     assert page.evaluate("""async () => {
         const layer = __EARTH_V2__.engine3d.hydroTiles;
-        const [west, east] = await layer.bridge.rasterBatch('hydro', [[9,384,210],[9,385,210]]);
+        const [west, east, river] = await layer.bridge.rasterBatch('hydro', [[9,384,210],[9,385,210],[9,418,210]]);
         const green = p => (p >> 5) & 63;
         const lake = p => (p >> 11) === 31;
-        const y = 19 * 256;
-        const line = west.pixels.subarray(y, y + 256);
-        const shore = line.findIndex(lake, 75);
-        const a = line[255], b = east.pixels[y];
-        return shore > 75 && shore < 190 && green(line[shore]) < green(line[shore+15])
+        const scale = west.size/256;
+        const y = 19 * scale * west.size;
+        const line = west.pixels.subarray(y,y+west.size);
+        const shore = line.findIndex((p,i)=>i>=75*scale && lake(p));
+        const a = line[west.size-1], b = east.pixels[19 * east.size * east.size/256];
+        const riverInk = river.pixels.filter(p => (p>>11)===0 && green(p)>31);
+        return river.size===768 && river.pixels.length===river.size**2 && riverInk.length>500
+          && shore > 75*scale && shore < 190*scale && green(line[shore]) < green(line[shore+15*scale])
           && lake(a) && lake(b) && green(a) === 63 && green(b) === 63;
     }"""), "Lake tint or tile seam"
     assert not errors, errors

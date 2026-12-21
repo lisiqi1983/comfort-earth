@@ -827,7 +827,7 @@ import { scoreToCss, scoreToMapTextCss } from '../algo/scoring_spec.js';
           if (!q) continue;
           const x = q[0], y = q[1];
           if (x < leftPad + 10 || x > W - rightPad - 10 || y < 60 || y > H - 64) continue;
-          const pinLabel = (cp.city && tCityFn) ? tCityFn(cp.city) : (cp.label || `P${i + 1}`);
+          const pinLabel = (cp.city && tCityFn) ? tCityFn(cp.city) : `P${i + 1}`;
           const tw = Math.min(144, this._measureTextCached(ctx, 'cp', pinLabel) + 14);
           const bx = Math.round(clamp(x - tw * 0.5, leftPad + 4, W - rightPad - tw - 4));
           const by = Math.round(clamp(y - 31, 56, H - 84));
@@ -983,7 +983,7 @@ import { scoreToCss, scoreToMapTextCss } from '../algo/scoring_spec.js';
             ? this.deps.translateCity(c)
             : (c.szh || c.zh || c.sen || c.en || '');
           if (!name) continue;
-          const nameKey = `${normIso(c.iso3)}:${name.trim().toLowerCase()}`;
+          const nameKey = `${normIso(c.iso3)}:${(this.deps.cityLabelKey?.(c) || name).trim().toLowerCase()}`;
           if (!isSelected && drawnNameKeys.has(nameKey)) continue;
 
           const hasScore = Number.isFinite(score);

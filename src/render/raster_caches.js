@@ -708,7 +708,7 @@ export class VectorWorkerBridge {
         if (!fb.hydroData || !fb.hydroIdx) { out.push({ kind: 'empty', z, x, y }); continue; }
         const pixels = rasterHydroTile(ctx, fb.hydroData, fb.hydroIdx, fb.stampRef, z, x, y);
         if (!pixels) { out.push({ kind: 'empty', z, x, y }); continue; }
-        out.push({ kind: 'rgb565', z, x, y, size: 256, pixels });
+        out.push({ kind: 'rgb565', z, x, y, size: Math.sqrt(pixels.length), pixels });
       }
     }
     return out;
@@ -865,7 +865,9 @@ export class VectorTileLayer {
           extAniso: this.extAniso,
           maxAniso: this.maxAniso,
         });
-        this.cache.setReady(key, item.z, tex, { isSingleton: false, isEmpty: false });
+        this.cache.setReady(key, item.z, tex, {
+          cost: this.layer === 'hydro' ? (item.size / 256) ** 2 : 1,
+        });
         uploaded++;
       } else if (item.kind === 'bitmap' && item.bitmap) {
         const tex = createSourceTex(this.gl, item.bitmap, {
@@ -938,7 +940,7 @@ export class VectorTileLayer {
     if (!this.hasData || this._workerQueue.size === 0) return;
     if (this._workerBatchesInflight >= 2) return;
 
-    const batchCap = isMoving ? 2 : 12;
+    const batchCap = isMoving ? 2 : this.layer === 'hydro' ? 5 : 12;
     const sorted = [...this._workerQueue.values()].sort((a, b) => b.prio - a.prio);
     const batch = sorted.slice(0, batchCap);
     for (const item of batch) {

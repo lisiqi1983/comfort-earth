@@ -52,7 +52,7 @@ function rasterOne(layer, z, x, y) {
     if (!hydroData || !hydroIdx) return { kind: 'empty', z, x, y };
     const pixels = rasterHydroTile(ctxs.hydro, hydroData, hydroIdx, stampRef, z, x, y);
     if (!pixels) return { kind: 'empty', z, x, y };
-    return { kind: 'rgb565', z, x, y, size: 256, pixels };
+    return { kind: 'rgb565', z, x, y, size: Math.sqrt(pixels.length), pixels };
   }
   throw new Error(`Unknown vector layer: ${layer}`);
 }

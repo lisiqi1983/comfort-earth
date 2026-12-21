@@ -737,16 +737,19 @@ function gatherHydro(buckets, stampArr, stampVal, minX, minY, maxX, maxY, minZAr
 // Keep the distance calculation local to the tile worker. The apron gives
 // both sides of a tile boundary the same view of nearby shores and islands.
 const SHORE = 18;
-export const HYDRO_CANVAS = 256 + 2 * SHORE;
+// Reserve one reusable canvas for the closest river tiles. Other zooms
+// still transfer 256px tiles. No separate texture or decoder is needed.
+const RIVER_SCALE = 3;
+export const HYDRO_CANVAS = (256 + 2 * SHORE) * RIVER_SCALE;
 const shoreDist = new Uint8Array(HYDRO_CANVAS * HYDRO_CANVAS);
 
 // Chamfer distance in thirds of a texel. R remains water coverage, B ice.
 // G encodes rivers on land and distance to shore inside a lake. This keeps
-// the original 256² RGB565 texture and requires no extra texture sampling.
-function packLakes(ctx) {
-  const w = HYDRO_CANVAS, limit = 3 * SHORE;
+// one RGB565 texture and requires no extra texture sampling.
+function packLakes(ctx, size, margin) {
+  const w = size + 2 * margin, limit = 3 * margin;
   const rgba = ctx.getImageData(0, 0, w, w).data;
-  const d = shoreDist;
+  const d = shoreDist.subarray(0, w*w);
   for (let i = 0; i < d.length; i++) {
     const a = rgba[4 * i];
     d[i] = a < 255 ? Math.round(a * (3 / 255)) : limit;
@@ -761,10 +764,10 @@ function packLakes(ctx) {
       if (d[i] > 3) d[i] = Math.min(d[i], d[i+1]+3, d[i+w]+3, d[i+w-1]+4, d[i+w+1]+4);
     }
   }
-  const pixels = new Uint16Array(256 * 256);
-  for (let y = 0, p = 0; y < 256; y++) {
-    let i = (y + SHORE) * w + SHORE;
-    for (let x = 0; x < 256; x++, i++) {
+  const pixels = new Uint16Array(size * size);
+  for (let y = 0, p = 0; y < size; y++) {
+    let i = (y + margin) * w + margin;
+    for (let x = 0; x < size; x++, i++) {
       const j = 4 * i;
       const green = rgba[j] ? Math.round(d[i] * (63 / limit)) : rgba[j+1] >> 2;
       pixels[p++] = ((rgba[j] & 248) << 8) | (green << 5) | (rgba[j+2] >> 3);
@@ -792,9 +795,8 @@ function lakePath(ctx, pts, cap) {
 }
 
 export function rasterHydroTile(ctx, d, index, stampRef, z, x, y) {
-  const S = 256;
   const n = 1 << z;
-  const pad = 6 / (S * n);
+  const pad = SHORE / (256 * n);
   const bx0 = x / n - pad;
   const by0 = y / n - pad;
   const bx1 = (x + 1) / n + pad;
@@ -826,7 +828,9 @@ export function rasterHydroTile(ctx, d, index, stampRef, z, x, y) {
   }
 
   const shelf = lakeIds.length > 0 && z >= 5;
-  const margin = shelf ? SHORE : 0;
+  const scale = z >= 9 && rivIds.length ? RIVER_SCALE : 1;
+  const S = 256 * scale;
+  const margin = shelf ? SHORE * scale : 0;
   ctx.setTransform(1, 0, 0, 1, margin, margin);
   ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = '#000';
@@ -909,11 +913,12 @@ export function rasterHydroTile(ctx, d, index, stampRef, z, x, y) {
       byW[Math.min(3, d.rWCls[rid])].push(rid);
     }
     const zScale = z <= 5 ? 0.85 : z === 6 ? 0.95 : 1.08;
-    const widths = [0.45 * zScale, 0.62 * zScale, 0.80 * zScale, 1.02 * zScale];
+    const widths = scale > 1 ? [0.43, 0.55, 0.76, 1.04] :
+      [0.45 * zScale, 0.62 * zScale, 0.80 * zScale, 1.02 * zScale];
     for (let w = 0; w < 4; w++) {
       const list = byW[w];
       if (!list.length) continue;
-      ctx.lineWidth = widths[w];
+      ctx.lineWidth = widths[w] * scale;
       ctx.beginPath();
       if (isV2) {
         for (let i = 0; i < list.length; i++) {
@@ -922,12 +927,25 @@ export function rasterHydroTile(ctx, d, index, stampRef, z, x, y) {
           if (dCnt < 1) continue;
           let qx = d.rStartQx[rid];
           let qy = d.rStartQy[rid];
-          ctx.moveTo(((qx * HYDRO_INV_Q) * n - x) * S, ((qy * HYDRO_INV_Q) * n - y) * S);
+          // Work in tile-local coordinates. Keep the first and last
+          // points exact, limit rounding to part of each adjacent segment.
+          const unit = n * S * HYDRO_INV_Q;
+          let px = qx * unit - x*S, py = qy * unit - y*S;
+          ctx.moveTo(px, py);
           let dIdx = d.rDeltaOff[rid] * 2;
           for (let k = 0; k < dCnt; k++) {
-            qx += d.riverDeltas[dIdx++];
-            qy += d.riverDeltas[dIdx++];
-            ctx.lineTo(((qx * HYDRO_INV_Q) * n - x) * S, ((qy * HYDRO_INV_Q) * n - y) * S);
+            const dx = d.riverDeltas[dIdx++] * unit;
+            const dy = d.riverDeltas[dIdx++] * unit;
+            px += dx; py += dy;
+            if (k + 1 === dCnt || z < 7) {
+              ctx.lineTo(px, py);
+              continue;
+            }
+            const ux = d.riverDeltas[dIdx] * unit, uy = d.riverDeltas[dIdx+1] * unit;
+            const a = Math.min(0.46, 8 * unit / Math.max(.001, Math.hypot(dx,dy)));
+            const b = Math.min(0.46, 8 * unit / Math.max(.001, Math.hypot(ux,uy)));
+            ctx.lineTo(px - dx*a, py - dy*a);
+            ctx.quadraticCurveTo(px, py, px + ux*b, py + uy*b);
           }
         }
       } else {
@@ -947,7 +965,7 @@ export function rasterHydroTile(ctx, d, index, stampRef, z, x, y) {
       ctx.stroke();
     }
   }
-  return shelf ? packLakes(ctx) : packCanvasPixels(ctx, S, 'rgb565');
+  return shelf ? packLakes(ctx, S, margin) : packCanvasPixels(ctx, S, 'rgb565');
 }
 
 /**

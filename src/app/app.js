@@ -269,7 +269,8 @@ export function initEarthApp(deps) {
   const overlay = new GlobeOverlay($('overlay'), engine3d, {
     getOverlayLayout,
     getLang: () => I18N.getLang(),
-    translateCity: (c) => I18N.cityName(c),
+    translateCity: (c) => I18N.mapCityName(c),
+    cityLabelKey: (c) => I18N.cityName(c),
     translateCountry: (o) => I18N.countryName(o),
     translateProvince: (o) => I18N.provinceName(o),
     scoreLatLon: scoreLatLonFast,
@@ -1122,7 +1123,7 @@ export function initEarthApp(deps) {
     const f = state.manifest?.files;
     if (!f) return;
     if (engine3d.showHydro || engine3d.showSnow)
-      oncePerLayer(f.hydro,async path=>engine3d.setHydroData((await shardCache.fetchGunzipBuffer(path)).buffer));
+      oncePerLayer(f.hydro,async path=>engine3d.setHydroData((await shardCache.fetchGunzipBuffer(path + '&rivers=1')).buffer));
   }
   function selectCityEntry(entry, fly = true) {
     const zones=state.manifest.files.zone_groups;
@@ -1631,7 +1632,7 @@ export function initEarthApp(deps) {
 
   function showCityHoverTip(x, y, c, sc, elevOverride = null) {
     const tip = $('hoverTip');
-    const name = I18N.cityName(c);
+    const name = I18N.mapCityName(c);
     const elev = Math.round(Number.isFinite(elevOverride) ? elevOverride : cityElevM(c));
     const scStr = Number.isFinite(sc) ? sc.toFixed(2) : '—';
     const textColFn = scoreToTextCss || scoreToCss;
@@ -1660,7 +1661,7 @@ export function initEarthApp(deps) {
         const colCss = scOk ? textColFn(cp.score) : '#52615a';
         const elev = Math.round(Number.isFinite(cp.elevM) ? cp.elevM : overlay.sampleElev(cp.lat, cp.lon));
         tip.hidden = false;
-        tip.innerHTML = `${escapeHtml(cp.label || '')} · ${t('hover.elev', { elev })} <b style="color:${colCss}">${scOk ? cp.score.toFixed(2) : '—'}</b>`;
+        tip.innerHTML = `${t('hover.elev', { elev })} <b style="color:${colCss}">${scOk ? cp.score.toFixed(2) : '—'}</b>`;
         positionHoverTip(tip, x, y);
         $('glCanvas').style.cursor = 'pointer';
       }
@@ -1682,7 +1683,7 @@ export function initEarthApp(deps) {
         const textColFn = scoreToTextCss || scoreToCss;
         const colCss = Number.isFinite(z.score) ? textColFn(z.score) : '#52615a';
         tip.hidden = false;
-        tip.innerHTML = `${escapeHtml(I18N.cityName(hitZh.entry.city))} · ${z.popPct.toFixed(1)}% <b style="color:${colCss}">${z.score.toFixed(2)}</b>`;
+        tip.innerHTML = `${escapeHtml(I18N.mapCityName(hitZh.entry.city))} · ${z.popPct.toFixed(1)}% <b style="color:${colCss}">${z.score.toFixed(2)}</b>`;
         positionHoverTip(tip, x, y);
         $('glCanvas').style.cursor = 'pointer';
         return;
@@ -1721,7 +1722,7 @@ export function initEarthApp(deps) {
     const textColFn = scoreToTextCss || scoreToCss;
     const colCss = scOk ? textColFn(sc) : '#52615a';
     tip.hidden = false;
-    tip.innerHTML = `${Math.abs(lat).toFixed(2)}°${lat < 0 ? 'S' : 'N'}, ${Math.abs(lon).toFixed(2)}°${lon < 0 ? 'W' : 'E'} · ${t('hover.elev', { elev })} <b style="color:${colCss}">${scOk ? sc.toFixed(2) : '—'}</b>`;
+    tip.innerHTML = `${t('hover.elev', { elev })} <b style="color:${colCss}">${scOk ? sc.toFixed(2) : '—'}</b>`;
     positionHoverTip(tip, x, y);
     $('glCanvas').style.cursor = 'crosshair';
   }
@@ -2813,7 +2814,7 @@ export function initEarthApp(deps) {
     }
     // Start in parallel with the globe and resolve before the first city label.
     const placeNames = I18N.loadPlacePatch(I18N.getLang());
-    const namesTag = verTag + '&names=3';
+    const namesTag = verTag + '&names=4';
 
     bindUI();
     engine3d.resize();
@@ -2905,7 +2906,7 @@ export function initEarthApp(deps) {
     comfort.cells = l1Dec.cells;
     const {index} = comfort.cells;
     state.catalogCities=centres(citiesRes.data,GeoTaxonomy,gazRes?.data||{places:[]},land025,index);
-    I18N.indexNames(state.catalogCities,citiesRes.data.han_search);
+    I18N.indexNames(state.catalogCities,citiesRes.data.han_search,citiesRes.data);
     comfort.annualCdf=l1Dec.blocks ?
       new TiledCdf(l1Dec,await projection,state.catalogCities) : l1Dec.data;
     Object.assign(state,cityIndex(state.catalogCities));

@@ -603,9 +603,19 @@ ${GLSL_SCORE_TO_RGB}
     }
 
     float riverZoomFade = smoothstep(4.6, 6.0, uTileZ);
+    // Only sharpen exact close-range tiles. A low-resolution ancestor
+    // used during a fast zoom must keep its antialiased coverage.
+    float detail = step(700.0, float(textureSize(uHydroTex, 0).x))
+                 * (1.0 - smoothstep(0.007, 0.030, uCamDist));
+    float edge = clamp(fwidth(riverMask) * 0.95, 0.31, 0.48);
+    float core = smoothstep(0.48 - edge, 0.48 + edge, riverMask);
+    riverMask = mix(riverMask, core, detail * 0.57);
     if (riverMask > 0.01 && landAlpha > 0.05 && riverZoomFade > 0.01) {
-      vec3 riverCol = vec3(0.10, 0.36, 0.56) * (0.72 + 0.34 * diff);
-      col = mix(col, riverCol, clamp(riverMask * landAlpha * riverZoomFade * 0.64, 0.0, 0.72));
+      float flow = detail * vnoise3Grad(N * 3540.0).x;
+      vec3 water = mix(vec3(0.20, 0.52, 0.51), vec3(0.06, 0.30, 0.37),
+                       smoothstep(0.15, 1.0, riverMask));
+      vec3 riverCol = water * (0.80 + 0.27 * diff + 0.17 * flow);
+      col = mix(col, riverCol, riverMask * landAlpha * riverZoomFade * (0.68 + 0.17 * detail));
     }
 
     if (uShowSnow > 0.5 && landAlpha > 0.05) {

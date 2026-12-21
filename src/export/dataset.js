@@ -75,7 +75,7 @@ export function snapshot({state:s,I18N,GeoTaxonomy,profiles}) {
       str('roster_source',t('out.source'),'F21 = UN WUP 2025. UC_STATS = JRC GHS-WUP supplement.')],
       *rows(){for(const r of cities) {
         const c=r.city;
-        yield [r._scopedRank||r.rank,c.id,I18N.cityName(c),c.en,c.iso3,p.mode,p.method,r.score,
+        yield [r._scopedRank||r.rank,c.id,I18N.cityName(c),c.sourceName,c.iso3,p.mode,p.method,r.score,
           r.top30Score,r.all100Score,r.maxZoneScore,...lossValues(r.losses),...diagnosticValues(r.diag),
           r.scoredZones.length,population(c),c.lat,c.lon,c.source];
       }}});

@@ -91,6 +91,16 @@ is ambiguous, some labels describe the surrounding area. Labels do not
 define the urban footprint or official administrative boundaries. Keep the
 original centre ID for joins and research.
 
+### City name checks
+
+The [audit script](tools/audit_names.py) joins 2025 WUP urban footprints by ID.
+It checks GeoNames candidates against coordinates, alternate spellings and
+Natural Earth place names. [DataV administrative boundaries](https://datav.aliyun.com/portal/school/atlas/area_selector)
+were a secondary cross-check in China. No DataV polygons are distributed.
+Source names stay in the original records. Corrected spellings and short names
+are display fields. Lists disambiguate homonyms by state, province or locality.
+See the [audit notes](tools/README.md) for evidence categories and limitations.
+
 ### Reviewed place labels in 1.3
 
 We checked centre coordinates against Natural Earth and cross-checked place

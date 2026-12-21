@@ -27,8 +27,10 @@ def verify():
     manifest = load(DATA / "manifest.json")
     check(manifest["data_version"] == 23, "Unexpected release")
     water = ROOT / manifest["files"]["hydro"]
-    check(water == DATA / "hydro_shores.bin.gz", "Expected the v1.4 city archive")
-    check(gzip.decompress(water.read_bytes()).startswith(b"HYD1\x02\0\0\0"), "Water layer")
+    check(water == DATA / "hydro_shores.bin.gz", "Expected the v1.5 city archive")
+    hydro = gzip.decompress(water.read_bytes())
+    check(hydro.startswith(b"HYD1\x02\0\0\0"), "Water layer")
+    check(int.from_bytes(hydro[12:16], "little") >= 190_000, "Missing detailed rivers")
     grid = ROOT / manifest["files"]["grid_root"]
     fields = load(grid / "delivery.json")["fields"]
     check(len(fields) == 49, "Field count")
@@ -40,7 +42,13 @@ def verify():
     cities = inventory["centres"]
     labels = {row[0]: row[6] for row in cities}
     gaz = load(DATA / "gazetteer_v1.json.gz")["places"]
-    zh = [c[6] for c in cities if c[4] == "CHN" or c[3] >= 500]
+    zh = [c[6] for c in cities if c[4] == "CHN" or c[6]]
+    # An empty translation must fall back to this city's English display name.
+    for city in cities:
+        en = inventory["latin_names"].get(str(city[0]), city[5])
+        check(en and not re.search(r"[\u0400-\u0fff\u3000-\u9fff\uac00-\ud7af]", en),
+              f"Invalid English fallback for {city[0]}")
+    check(all(g[7] and g[6] != g[7] and g[8] != g[7] for g in gaz), "Duplicated fallback name")
     zh.extend(g[6] for g in gaz if g[9] == "CHN")
     check(all(re.search(r"[\u3400-\u9fff]", name) and not re.search("[a-zA-Z]", name)
               for name in zh), "Incomplete Chinese labels")
@@ -53,6 +61,17 @@ def verify():
     for uid, name in {11050:"海口",12105:"海口镇（福建福清）",7967:"景洪（西双版纳）",7974:"嘎洒（景洪）"}.items():
         check(labels[uid] == name, f"Incorrect label for {uid}")
     check(all(not c[7] or lookup[c[7]][9] == c[4] for c in cities), "Cross-country alias")
+    linked = [c[7] for c in cities if c[7] is not None]
+    check(len(set(linked)) == len(linked), "Two ranked cities share a gazetteer identity")
+    for uid, english, han in [(9940, "Huaihua", "怀化"), (10170, "Yingkou", "营口"),
+                              (9006, "Changping", "昌平"), (9846, "Huludao", "葫芦岛"),
+                              (11569, "Cuttack", "克塔克"), (10050, "Yizhou", "宜州"),
+                              (7825, "Qianxian", "乾县"), (9428, "Qian'an", "乾安")]:
+        city = by_id[uid]
+        check(inventory["latin_names"].get(str(uid), city[5]) == english and city[6] == han,
+              f"Unexpected city name for {uid}")
+    for uid, area in [(9300, "Guizhou"), (10944, "Hunan"), (7988, "Sichuan"), (10768, "Jiangsu")]:
+        check(inventory["regions"][str(uid)] == area, f"Unexpected region for {uid}")
     chinese = [c[6] for c in cities if c[4] == "CHN"]
     check(len(set(chinese)) == len(chinese), "Ambiguous Chinese centre names")
     check(len(inventory["han_search"]) % 2 == 0, "Invalid script mapping")

@@ -69,7 +69,7 @@ import { fetchGunzipJson } from '../data/shard_cache.js';
   let requestedLang = '';
   let hanSearch = new Map();
   let duplicateNames = new Set();
-  const homonyms = new Map();
+  let regionsEn = {}, regionsZh = {}, regions = {};
   let catalogue = [];
   let searchBlobCache = new WeakMap();
   const uiDicts = new Map();       // lang -> parsed JSON object
@@ -136,7 +136,7 @@ import { fetchGunzipJson } from '../data/shard_cache.js';
     if (!norm || norm === 'zh-Hans' || norm === 'en') return null;
     if (placePatches.has(norm)) return placePatches.get(norm);
     if (placeLoads.has(norm)) return placeLoads.get(norm);
-    const vTag = placesVersion ? `?v=${placesVersion}&names=3` : '';
+    const vTag = placesVersion ? `?v=${placesVersion}&names=4` : '';
     const url = `${localesPlacesDir}/${norm}.json.gz${vTag}`;
     const p = (async () => {
       try {
@@ -403,16 +403,21 @@ import { fetchGunzipJson } from '../data/shard_cache.js';
     return patch?.[c.id] || patch?.[c.aliasId] || '';
   }
 
-  function cityName(c) {
+  function mapCityName(c) {
     if (!c) return '';
     const latin = c.sen || c.en || '';
     const zh = c.szh || c.zh || '';
     const raw = localCityName(c) ||
       (curLang.startsWith('zh') ? zh : curLang === 'es' ? (c.ses || c.es) : '') ||
       latin || zh;
-    const base=cleanCityDisplay(raw,curLang);
-    const suffix=homonyms.get(c.id);
-    return suffix ? base+' ('+suffix+')' : base;
+    return cleanCityDisplay(raw, curLang);
+  }
+
+  // Keep the globe compact. Only ambiguous list entries get a subdivision.
+  function cityName(c) {
+    const base = mapCityName(c);
+    const region = c && regions[c.id];
+    return region ? `${base} (${region})` : base;
   }
 
   function provinceName(lbl) {
@@ -444,26 +449,22 @@ import { fetchGunzipJson } from '../data/shard_cache.js';
     return key.replace(/[\u3400-\u9fff]/g, ch => hanSearch.get(ch) || ch);
   }
 
-  function indexNames(cities, pairs = '') {
+  function indexNames(cities, pairs = '', doc = {}) {
     if (cities) {
       catalogue = cities;
+      regionsEn = doc.regions || {};
+      regionsZh = doc.regions_zh || {};
       hanSearch = new Map();
       for (let i=0; i+1<pairs.length; i+=2) hanSearch.set(pairs[i], pairs[i+1]);
     }
     duplicateNames = new Set();
-    homonyms.clear();
-    const seen = new Set(), groups = new Map();
+    regions = curLang === 'en' ? regionsEn : curLang === 'zh-Hans' ? regionsZh :
+      (placePatches.get(curLang)?.regions || {});
+    const seen = new Set();
     for (const city of catalogue) {
       const label = cityName(city);
       if (seen.has(label)) duplicateNames.add(label);
       seen.add(label);
-      const key=city.iso3+'|'+label;
-      if(!groups.has(key))groups.set(key,[]);
-      groups.get(key).push(city);
-    }
-    // Unresolved same-country homonyms need a stable distinction in every locale.
-    for(const group of groups.values())if(group.length>1){
-      for(const c of group)homonyms.set(c.id,c.lat.toFixed(2)+'°, '+c.lon.toFixed(2)+'°');
     }
     searchBlobCache = new WeakMap();
   }
@@ -481,6 +482,15 @@ import { fetchGunzipJson } from '../data/shard_cache.js';
     ].filter(Boolean).join('\0').toLowerCase();
     if (c.iso3 === 'CHN' && c.sen) blob += '\0' + fold(c.sen).replace(/[\s'’-]/g, '');
     if (curPatch && /[\u0600-\u06ff]/.test(curPatch)) blob += '\0' + curPatch.replace(/\s+/g,'');
+    const area = regions[c.id];
+    const enArea = regionsEn[c.id];
+    if (area) {
+      const name = mapCityName(c);
+      blob += '\0' + [cityName(c), name+' '+area, area+' '+name, area+name].join('\0').toLowerCase();
+    }
+    if (enArea && c.sen) {
+      blob += '\0' + [c.sen+' '+enArea, enArea+' '+c.sen].join('\0').toLowerCase();
+    }
     const normalized = searchKey(blob);
     if (normalized !== blob) blob += '\0' + normalized;
     searchBlobCache.set(c, blob);
@@ -529,6 +539,7 @@ import { fetchGunzipJson } from '../data/shard_cache.js';
     monthShort,
     formatPopCompact,
     cityName,
+    mapCityName,
     provinceName,
     cityDisplayName,
     countryName,
@@ -555,6 +566,7 @@ import { fetchGunzipJson } from '../data/shard_cache.js';
     monthShort,
     formatPopCompact,
     cityName,
+    mapCityName,
     provinceName,
     cityDisplayName,
     countryName,
