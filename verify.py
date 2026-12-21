@@ -2,6 +2,7 @@
 import gzip
 import hashlib
 import json
+import re
 from pathlib import Path
 from threading import Thread
 from urllib.request import Request, urlopen
@@ -32,7 +33,23 @@ def verify():
         check((grid / (name + ".gfz")).stat().st_size == entry["bytes"], name)
     check(sum(1 for _ in (grid / "rhythm").rglob("*.gfz")) == 8280, "Chart blocks")
     check(sum(1 for _ in (grid / "terrain").rglob("*.gfz")) == 3854, "Terrain blocks")
-    cities = load(DATA / "centres.json.gz")["centres"]
+    inventory = load(DATA / "centres.json.gz")
+    cities = inventory["centres"]
+    labels = {row[0]: row[6] for row in cities}
+    gaz = load(DATA / "gazetteer_v1.json.gz")["places"]
+    zh = [c[6] for c in cities if c[4] == "CHN" or c[3] >= 500]
+    zh.extend(g[6] for g in gaz if g[9] == "CHN")
+    check(all(re.search(r"[\u3400-\u9fff]", name) and not re.search("[a-zA-Z]", name)
+              for name in zh), "Incomplete Chinese labels")
+    for key, value in {8296: "昆明", 8479: "嵩明", 8553: "寻甸", 8839: "弥勒", 8437: "晋宁"}.items():
+        check(labels[key] == value, f"Unexpected label for {key}")
+    check(len(inventory["han_search"]) % 2 == 0, "Invalid script mapping")
+    for lang in "zh-Hant ar de es fr ja ko pt ru".split():
+        patch = load(DATA / "locales_places" / (lang + ".json.gz"))
+        check(bool(patch["cities"]), lang)
+        if lang == "zh-Hant":
+            check(patch["cities"]["8553"] == "尋甸", "Traditional Chinese")
+
     ids = set()
     for uid, lat, lon, pop, iso, name, zh, alias, capital, zones in cities:
         check(uid not in ids and pop >= 50 and zones, str(uid))

@@ -1,6 +1,6 @@
 # Comfort Earth
 
-[Explore the globe](https://comfortearth.org/) · [Download data](https://github.com/lisiqi1983/comfort-earth/releases/tag/v1.0.0) · [Sources and terms](SOURCES.md)
+[Explore the globe](https://comfortearth.org/) · [Download data](https://github.com/lisiqi1983/comfort-earth/releases/tag/v1.1.0) · [Sources and terms](SOURCES.md)
 
 Explore outdoor thermal comfort across **12,140 urban centres** in 11 languages.
 Change the UTCI comfort range, choose a season and compare places. The browser
@@ -10,7 +10,7 @@ terrain in blocks. A visitor only needs the data for the selected view.
 
 ## Get the data
 
-The [v1.0.0 release](https://github.com/lisiqi1983/comfort-earth/releases/tag/v1.0.0)
+The [v1.1.0 release](https://github.com/lisiqi1983/comfort-earth/releases/tag/v1.1.0)
 includes data version 23. Start with **Comfort-Earth-GridFurl.zip** for a small,
 ready-to-use research example. It includes the global score grid, 12,140 ranked
 urban centres, CSV tables, a Python reader and an offline visual viewer. Unzip it,
@@ -18,9 +18,14 @@ open GridFurl-0.1.0.html and select scores.gfz or cities.gfz.
 
 | Website data archive | Contents |
 | --- | --- |
-| comfort-earth-v23-cities.zip | City inventory, population-weighted zones, cartography, place names and manifest |
-| comfort-earth-v23-climate.zip | 49 climate and environmental fields, 8,280 chart blocks and their catalogue |
-| comfort-earth-v23-terrain.zip | 3,854 terrain files and their spatial index |
+| [comfort-earth-v23-cities.zip](https://github.com/lisiqi1983/comfort-earth/releases/download/v1.1.0/comfort-earth-v23-cities.zip) | City inventory, population-weighted zones, cartography, place names and manifest |
+| [comfort-earth-v23-climate.zip](https://github.com/lisiqi1983/comfort-earth/releases/download/v1.0.0/comfort-earth-v23-climate.zip) | 49 climate and environmental fields, 8,280 chart blocks and their catalogue |
+| [comfort-earth-v23-terrain.zip](https://github.com/lisiqi1983/comfort-earth/releases/download/v1.0.0/comfort-earth-v23-terrain.zip) | 3,854 terrain files and their spatial index |
+
+Version 1.1 updates the city archive and example export. The climate and terrain
+archives are unchanged from 1.0. Use the three links above for a clean install.
+For an installed copy, replace just the city archive's data files and update the
+application code. Climate data and scores are unchanged.
 
 ## Run locally
 

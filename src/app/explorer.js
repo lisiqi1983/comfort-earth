@@ -73,7 +73,10 @@ export function installExplorer(app,I,places,selectGaz){
     $('clearFind').setAttribute('aria-label',I.t('btn.close'));
     tag.textContent=ui.climate+'  2006–2025';
     $('brandHome').title=ui.world;
-    if (ready) refresh();
+    if (ready) {
+      refresh();
+      if (!suggestions.hidden) suggest();
+    }
   }
   language();
   document.addEventListener('earth:lang',language);

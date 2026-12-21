@@ -37,6 +37,20 @@ cell scores with these population percentages. The top-30% setting accumulates
 the best-scoring cells up to 30% of the population and uses a fractional last
 cell as needed. The best-zone setting uses the highest cell score.
 
+## Display names and search
+
+The application uses the same place IDs in the globe, search results, rankings,
+comparisons and exports. The database supplies Simplified Chinese labels, alias
+keys, optional Latin display names and a small search-only character map.
+Traditional Chinese and eight other locale dictionaries are requested on demand.
+The original centre name is retained for research. Names missing a local version
+fall back to a readable Latin or source name. Some smaller places use editorial
+transliterations or a label for the surrounding area.
+
+Search accepts Simplified and Traditional Chinese, source names, and romanized
+names. For example, 寻甸, 尋甸, Xundian and Xun Dian find centre 8553. Changing
+the display language does not change the ID, grid cells or population weights.
+
 ## GridFurl data
 
 * data/manifest.json describes the map, indicators, bins and versioned paths.

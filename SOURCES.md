@@ -74,3 +74,19 @@ Place labels matched, selected and localized for display. Original administrativ
 * [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) resampled and encoded in GridFurl and the base DEM for 3D display. [Provider notices](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) and [individual sources](https://github.com/tilezen/joerd/blob/master/docs/data-sources.md) apply. Includes continental relief from INEGI, global USGS data, NOAA ETOPO1 and Copernicus EU-DEM. ArcticDEM products were created using DigitalGlobe images with NSF support. New Zealand elevations include Crown material © 2011 Land Information New Zealand and the New Zealand Government. Canada includes information under the Open Government Licence – Canada. See regional credits above.
 
 The city data pack includes a separate search gazetteer derived from Natural Earth and GeoNames. The in-app exports omit the basemap and the full gazetteer.
+
+## Localized names, v1.1
+
+[GeoNames](https://www.geonames.org/) place names and localized variants
+(cities500, CN and alternateNamesV2) are distributed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Matches use name,
+language, feature type and coordinates. Short labels, spelling corrections,
+script conversion and romanization are editorial changes. Gazetteer aliases
+and selected translations also use Natural Earth. Administrative spelling
+checks used [Chinese division names](https://github.com/modood/Administrative-divisions-of-China).
+No administrative database from that project is included.
+
+A label is a display aid for a WUP population cluster. Where the source name
+is ambiguous, some labels describe the surrounding area. Labels do not
+define the urban footprint or official administrative boundaries. Keep the
+original centre ID for joins and research.

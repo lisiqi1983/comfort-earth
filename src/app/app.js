@@ -514,6 +514,7 @@ export function initEarthApp(deps) {
     const myLangSeq = ++langApplySeq;
     if (newLang) await I18N.setLang(newLang);
     if (myLangSeq !== langApplySeq) return;
+    I18N.indexNames();
     const cur = I18N.getLang();
     if ($('langSelect')) $('langSelect').value = cur;
     I18N.applyDom();
@@ -878,7 +879,7 @@ export function initEarthApp(deps) {
   }
 
   function applyCityFilter(resetScroll = true) {
-    const q = state.search.trim().toLowerCase();
+    const q = I18N.searchKey(state.search);
     const geo = GeoTaxonomy;
     const isGeoFiltered = state.geoRegion !== 'all' || state.geoCountry !== 'all' || state.viewportOnly;
 
@@ -2755,9 +2756,9 @@ export function initEarthApp(deps) {
     if (manifest.bins) {
       comfort.configureBins(manifest.bins.min_c, manifest.bins.width_c, manifest.bins.count);
     }
-    I18N.loadPlacePatch?.(I18N.getLang())?.then((patch) => {
-      if (patch) applyLanguage();
-    }).catch(() => {});
+    // Start in parallel with the globe and resolve before the first city label.
+    const placeNames = I18N.loadPlacePatch(I18N.getLang());
+    const namesTag = verTag + '&names=2';
 
     bindUI();
     engine3d.resize();
@@ -2854,9 +2855,10 @@ export function initEarthApp(deps) {
       loadGrid(manifest.files.elev + verTag),
       loadGrid(manifest.files.pm25 + verTag),
       loadGrid(manifest.files.rain + verTag),
-      shardCache.fetchGunzipJson(manifest.files.cities + verTag + "&roster=2025-uc"),
-      manifest.files?.gazetteer ? shardCache.fetchGunzipJson(manifest.files.gazetteer + verTag).catch(() => null) : Promise.resolve(null),
+      shardCache.fetchGunzipJson(manifest.files.cities + namesTag),
+      manifest.files?.gazetteer ? shardCache.fetchGunzipJson(manifest.files.gazetteer + namesTag).catch(() => null) : Promise.resolve(null),
       manifest.files?.admin_labels ? shardCache.fetchGunzipJson(manifest.files.admin_labels + verTag).catch(() => null) : Promise.resolve(null),
+      placeNames,
     ]);
 
     if (admRes?.data) {
@@ -2873,6 +2875,7 @@ export function initEarthApp(deps) {
     const {index} = comfort.cells;
     await landBaseP;
     state.catalogCities=centres(citiesRes.data,GeoTaxonomy,gazRes?.data||{places:[]},land025,index);
+    I18N.indexNames(state.catalogCities,citiesRes.data.han_search);
     comfort.annualCdf=l1Dec.blocks ?
       new TiledCdf(l1Dec,await loadProjection(),state.catalogCities) : l1Dec.data;
     Object.assign(state,cityIndex(state.catalogCities));

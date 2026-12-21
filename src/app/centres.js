@@ -23,7 +23,8 @@ export function centres(doc,geo,gaz,mask,index) {
   if(doc.year!==2025||doc.centres.length!==12140)throw Error('Missing city coverage');
   const supplements=new Set(doc.uc_stats);
   const local=new Map(gaz.places.map(p=>[p[0],p]));
-  const used=new Set(), counts=new Map();
+  const used=new Set();
+  const latin=doc.latin_names || {};
   const cities=doc.centres.map(([id,lat,lon,pop_k,iso3,en,zh,alias,cap,points])=>{
     if(used.has(id)||!points.length) throw Error('Invalid city centre');
     used.add(id);
@@ -40,18 +41,13 @@ export function centres(doc,geo,gaz,mask,index) {
       return [r,c,w,area,cells,0,'',h];
     });
     if(Math.abs(share-100)>1e-5) throw Error('Invalid city population');
-    const nameZh=zh||en;
-    const city={id,lat,lon,pop_k,iso3,cap,tier,source:supplements.has(id)?'UC_STATS':'F21',zh:nameZh,szh:nameZh,en,sen:en,es:p?.[8]||en,
-      ses:p?.[8]||en,aliasId:alias,aliasName:p?.[7]||'',elev_m:Math.round(elevation/share),
+    const nameZh=zh || p?.[6] || '';
+    const displayEn=latin[id] || en;
+    const city={id,lat,lon,pop_k,iso3,cap,tier,source:supplements.has(id)?'UC_STATS':'F21',zh:nameZh,szh:nameZh,en,sen:displayEn,es:p?.[8]||displayEn,
+      ses:p?.[8]||displayEn,aliasId:alias,aliasName:p?.[7]||'',elev_m:Math.round(elevation/share),
       continent:meta.continent,subregion:meta.subregion,hasZones:true,zones};
-    for(const k of ['zh','en','es']) {
-      const key=k+'|'+city[k];
-      counts.set(key,1+(counts.get(key)||0));
-    }
     return city;
   });
-  for(const c of cities)for(const [name,prop] of [['zh','dupZh'],['en','dupEn'],['es','dupEs']])
-    c[prop]=counts.get(name+'|'+c[name])>1;
   return cities;
 }
 
@@ -71,14 +67,18 @@ export const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLow
 
 // Search the entire catalogue, retaining ranking and scope only for display.
 export function findCities(state, i18n, text, limit=12) {
-  const q=fold(text.trim());
+  const q=i18n.searchKey(text);
   if (!q) return [];
+  const pinyin = /^[a-z\s-]+$/.test(q) ? q.replace(/[\s-]+/g, '') : '';
   const results = [];
   for (const city of state.catalogCities) {
-    if (!i18n.citySearchBlob(city).includes(q)) continue;
+    const blob = i18n.citySearchBlob(city);
+    const compact = city.iso3 === 'CHN' && pinyin && pinyin !== q;
+    if (!blob.includes(q) && !(compact && blob.includes(pinyin))) continue;
     const rank = state.rankedById.get(city.id);
-    const names = [i18n.cityName(city),city.zh,city.en,city.es,city.aliasName].filter(Boolean).map(fold);
-    const match = names.includes(q) ? 2 : names.some(s=>s.startsWith(q)) ? 1 : 0;
+    const names = [i18n.cityName(city),city.zh,city.en,city.sen,city.es,city.aliasName].filter(Boolean).map(i18n.searchKey);
+    const exact = names.includes(q) || (compact && names.some(n => n.replace(/[\s-]/g, '') === pinyin));
+    const match = exact ? 2 : names.some(n=>n.startsWith(q)) ? 1 : 0;
     results.push({city, rank, match});
   }
   results.sort((a,b)=>b.match-a.match || Number(!!b.rank)-Number(!!a.rank)
