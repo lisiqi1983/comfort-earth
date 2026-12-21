@@ -2,6 +2,7 @@
  * Thin WebGL2 GlobeEngine3D orchestrator composing GlobeCamera, shaders, static meshes,
  * and worker-backed tile pyramids. Zero DOM ID lookups, zero window globals.
  */
+import { SurfaceWindow } from './surface_window.js';
 import { clamp } from './math3d.js';
 import { buildTileGeometry, buildPolarCapGeometry, buildAtmosGeometry } from './geometry.js';
 import { TILE_VS, TERRAIN_FS, POLAR_VS, ATMOS_VS, ATMOS_FS } from './shaders.js';
@@ -39,6 +40,7 @@ export class GlobeEngine3D {
     this.ready = false;
     this.gpuClimate = null;
 
+    this.surface = new SurfaceWindow(this);
     this.initGL();
   }
 
@@ -89,6 +91,7 @@ export class GlobeEngine3D {
     this.canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
       this.contextLost = true;
+      this.surface.destroy();
       console.warn('WebGL2 context lost on globe canvas');
     }, false);
     this.canvas.addEventListener('webglcontextrestored', () => {
@@ -195,6 +198,7 @@ export class GlobeEngine3D {
     this.hydroTiles = new VectorTileLayer(gl, 'hydro', vectorBridge, req, { maxTiles: 300, pinMaxZ: 2, rgb565: true, useMipmap: true });
 
     this.uTile = this.cacheUniforms(this.tileProg, [
+      'uSurfaceBox','uSurfaceMix','uSurfaceWater','uSurfaceRGB',
       'uViewProj', 'uTile', 'uExag', 'uBaseExag', 'uDemTex', 'uBaseDemTex', 'uHasDem', 'uDemUvXform', 'uSatUvXform', 'uBorderUvXform', 'uLandUvXform', 'uHydroUvXform',
       'uCamEye', 'uSunDir', 'uCamDist', 'uCamPitch', 'uTileZ', 'uDemTileZ', 'uSatTileZ', 'uBasemapMode', 'uHasSat', 'uHasBorder', 'uHasLandTile', 'uHasHydro', 'uShowHydro', 'uShowSnow', 'uShowAdmin0', 'uShowAdmin1', 'uClimateOpacity',
       'uSmoothClimate', 'uShowIsolines', 'uThresholdMin', 'uAltShader', 'uAltExp', 'uAltStartM',
@@ -354,6 +358,7 @@ export class GlobeEngine3D {
       clearTimeout(this.detailTimer);
       this.detailTimer = setTimeout(()=>this.requestRender(),200);
     }
+    this.surface.plan(isMoving);
     this.demTiles.beginFrame(isMoving);
     this.satTiles.beginFrame(isMoving);
     this.borderTiles.beginFrame();
@@ -479,6 +484,7 @@ export class GlobeEngine3D {
     const satOpts = { maxNetZ, coarseZ: 5, coarseThresholdZ: 4, midCoarseZ: 6, midCoarseThresholdZ: 6 };
     gl.useProgram(this.tileProg);
     bindShared(this.uTile);
+    this.surface.bind(this.uTile,tRender0);
     let boundVao = null;
     let lastTex0 = this.texBaseDem;
     let lastTex2 = this.texBlueMarble;

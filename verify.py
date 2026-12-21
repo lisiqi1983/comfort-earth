@@ -27,7 +27,16 @@ def verify():
     manifest = load(DATA / "manifest.json")
     check(manifest["data_version"] == 23, "Unexpected release")
     water = ROOT / manifest["files"]["hydro"]
-    check(water == DATA / "hydro_shores.bin.gz", "Expected the v1.5 city archive")
+    check(water == DATA / "hydro_shores.bin.gz", "Expected the detailed hydro layer")
+    folder = DATA / "surface_v1"
+    windows = load(folder / "index.json")
+    check(len(windows) >= 5, "Missing WorldCover extracts")
+    for win in windows:
+        key = win["key"]
+        check(re.fullmatch(r"\d+-\d+", key), "Invalid extract name")
+        mask = gzip.decompress((folder / (key + ".bin.gz")).read_bytes())
+        check(len(mask) == win["w"] * win["h"] and max(mask) == 4, "Invalid water coverage")
+        check((folder / (key + ".webp")).read_bytes()[8:12] == b"WEBP", "Missing RGB texture")
     hydro = gzip.decompress(water.read_bytes())
     check(hydro.startswith(b"HYD1\x02\0\0\0"), "Water layer")
     check(int.from_bytes(hydro[12:16], "little") >= 190_000, "Missing detailed rivers")

@@ -68,6 +68,8 @@ Place labels matched, selected and localized for display. Original administrativ
 
 ## Map layers
 
+* [ESA WorldCover 10 m 2021 v200](https://doi.org/10.5281/zenodo.7254221), Zanaga et al. (2022), and the [annual Sentinel-2 RGBNIR composite](https://esa-worldcover.org/en/data-access) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. The five extracts contain 2 × 2 water pixel counts and resampled, quantized RGB imagery. On-demand views use GeoTIFF overviews. The browser smooths shorelines and uses reflectance for contrast and water colour. The surfaces represent historical land cover and seasonal channels may differ. Neither layer enters the scores or the exported climate dataset.
+
 * [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/), public domain. Land, boundaries, hydrography, glaciers, places and translations selected, simplified or resampled for the globe. Labels and boundaries are for visualization only.
 * [HydroLAKES v1.0](https://www.hydrosheds.org/products/hydrolakes), Messager, Lehner, Grill, Nedeva & Schmitt (2016), [doi:10.1038/ncomms13603](https://doi.org/10.1038/ncomms13603). Lake outlines filtered, simplified and quantized under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 * NASA Earth Observatory, [Blue Marble Next Generation](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/), Reto Stöckli, NASA Goddard Space Flight Center. August 2004 background with topography and bathymetry, resized and re-encoded. [NASA media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/).

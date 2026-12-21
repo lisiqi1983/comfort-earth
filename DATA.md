@@ -99,6 +99,23 @@ deployment. The browser loads only the selected water layer on zoom.
 Shore shading is illustrative. Water colours encode neither measured
 depth nor comfort scores.
 
+## Near-field surface data
+
+The v1.6 city pack includes `data/surface_v1/index.json`. Each record gives
+the centre (longitude, latitude) and width and height in samples at 6,000
+samples per degree. Each corresponding `.bin.gz` contains one unsigned byte
+per sample, north to south, west to east. It counts class 80 in the four
+original ESA WorldCover pixels. The RGB WebP covers the same bounds at
+3,000 pixels per degree. RGBNIR bands R, G and B from the 2021 median
+composite overview are scaled from 0–4000 into 0–255 with clipping.
+
+The extracts cover the Wuhan and Luzhou confluences, the Three Gorges
+reservoir, Vicksburg and part of the Brahmaputra in Assam. Elsewhere the
+browser reads the same [public files](https://registry.opendata.aws/esa-worldcover/)
+through the static cache. Raster data are optional. Camera position,
+connectivity and source coverage determine which level can be displayed.
+The original HYD1 layer remains available at all times.
+
 ## Rebuild river geometry
 
 The v1.5 city archive includes the updated river layer. To reproduce it, use

@@ -23,6 +23,7 @@ def exercise(browser, base, mobile):
     page.goto(base + "?lang=zh-Hans", wait_until="domcontentloaded")
     page.wait_for_function("window.__EARTH_V2__?.state.ranked.length===12140 && document.body.classList.contains('loaded')")
     page.evaluate("window.app = __EARTH_V2__")
+    assert page.evaluate("!app.engine3d.surface.worker"), "Close-up imagery at startup"
     def state(expr):
         return page.evaluate("() => {const s=app.state;return " + expr + "}")
 
@@ -194,6 +195,16 @@ def exercise(browser, base, mobile):
           && shore > 75*scale && shore < 190*scale && green(line[shore]) < green(line[shore+15*scale])
           && lake(a) && lake(b) && green(a) === 63 && green(b) === 63;
     }"""), "Lake tint or tile seam"
+    page.evaluate("window.app=__EARTH_V2__")
+    page.evaluate("app.engine3d.flyTo(30.55,114.30,.0042,0,0,80)")
+    page.wait_for_function("!!app.engine3d.surface.layer?.texture")
+    assert page.evaluate("""() => {
+        const e=app.engine3d, {water,texture,ppd}=e.surface.layer;
+        return ppd===6000 && e.gl.isTexture(water) && e.gl.isTexture(texture) &&
+            !e.surface.failure && e.gl.getError()===0;
+    }"""), "Near-field satellite layers"
+    page.evaluate("app.engine3d.flyTo(30.55,114.30,.23,0,0,80)")
+    page.wait_for_function("!app.engine3d.surface.worker && !app.engine3d.surface.layer")
     assert not errors, errors
     page.context.close()
     print("Mobile" if mobile else "Desktop", "search, ranking, comparison, CSV, shared links and RTL passed.")

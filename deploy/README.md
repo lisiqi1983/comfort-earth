@@ -78,3 +78,20 @@ produce an HTML snapshot. Do not publish the report or expose the database.
 Counts are approximate. Browser privacy settings, caching, bots and datagram
 loss can affect totals. An export counts when the browser starts a download.
 The server does not receive the exported data.
+
+## WorldCover data
+
+The site remains static. The Nginx configuration uses the HTTP slice module
+and a bounded disk cache for byte ranges of two fixed public ESA WorldCover
+buckets. Enable the slice module and make sure the parent of the cache
+directory exists. Validate with `nginx -t`. No image server, raster library,
+Python package or AWS key is needed. Incoming cookies and request headers
+are not forwarded. Nginx fetches source data over HTTPS, stores 512 KiB
+slices and returns the requested bytes unchanged. Each browser does its own
+decompression, water classification, distance calculation and shading.
+
+For example, requesting bytes 0–32767 of `/data/earth/cover/N30E114.tif`
+must return 206 and the identical range of the ESA v200 file. A request
+without Range is rejected. The local static preview requires no upstream
+access. In that mode the bundled extracts load, while other locations keep
+the original coarse water layer unless the range paths are configured.
