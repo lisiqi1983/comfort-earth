@@ -12,9 +12,9 @@ and certificates outside it.
 
 The [Nginx example](nginx.conf) uses an existing TLS certificate and a canonical
 host. Substitute your paths and names. Use application/javascript for .mjs,
-application/wasm for .wasm, and application/octet-stream for .gfz and .gz.
+application/wasm for .wasm, and application/octet-stream for .gfz, .cew and .gz.
 Serve the compressed files byte-for-byte without Content-Encoding. A single
-byte range on a .gfz must return 206 and the matching Content-Range. Revalidate
+byte range on a .gfz or .cew must return 206 and the matching Content-Range. Revalidate
 the HTML, code and manifest when deploying a new dataset. The offline viewer's
 hash is checked before embedding it in the export.
 
@@ -79,19 +79,15 @@ Counts are approximate. Browser privacy settings, caching, bots and datagram
 loss can affect totals. An export counts when the browser starts a download.
 The server does not receive the exported data.
 
-## WorldCover data
+## Near-field water
 
-The site remains static. The Nginx configuration uses the HTTP slice module
-and a bounded disk cache for byte ranges of two fixed public ESA WorldCover
-buckets. Enable the slice module and make sure the parent of the cache
-directory exists. Validate with `nginx -t`. No image server, raster library,
-Python package or AWS key is needed. Incoming cookies and request headers
-are not forwarded. Nginx fetches source data over HTTPS, stores 512 KiB
-slices and returns the requested bytes unchanged. Each browser does its own
-decompression, water classification, distance calculation and shading.
+Serve `data/water_v1/{1500,3000,6000}/*.cew` as static files. The browser
+decodes the blocks, computes a signed distance field and shades the shoreline.
+All requests stay on the site. The example configuration needs no raster
+proxy or image processing service. Keep versioned water files immutable.
+Use a new directory and matching worker URL when changing the masks.
 
-For example, requesting bytes 0–32767 of `/data/earth/cover/N30E114.tif`
-must return 206 and the identical range of the ESA v200 file. A request
-without Range is rejected. The local static preview requires no upstream
-access. In that mode the bundled extracts load, while other locations keep
-the original coarse water layer unless the range paths are configured.
+Test the header of the Wuhan file with a request for bytes 0–279. Expect
+HTTP 206, Content-Length 280, a matching Content-Range and no content
+encoding. A missing file should return 404. The globe keeps the vector
+layer where fine coverage is missing or a download fails.

@@ -15,6 +15,8 @@ def exercise(browser, base, mobile):
                             locale="zh-CN", is_mobile=mobile, has_touch=mobile)
     page.set_default_timeout(60000)
     errors = []
+    page.on("request", lambda req: errors.append(req.url) if any(
+        p in req.url for p in ("/data/earth/", "/data/surface_v1/")) else None)
     page.on("pageerror", lambda error: errors.append(str(error)))
     # Inspect the generated link without modifying the host clipboard.
     page.add_init_script("""Object.defineProperty(navigator, 'clipboard', {
@@ -23,7 +25,7 @@ def exercise(browser, base, mobile):
     page.goto(base + "?lang=zh-Hans", wait_until="domcontentloaded")
     page.wait_for_function("window.__EARTH_V2__?.state.ranked.length===12140 && document.body.classList.contains('loaded')")
     page.evaluate("window.app = __EARTH_V2__")
-    assert page.evaluate("!app.engine3d.surface.worker"), "Close-up imagery at startup"
+    assert page.evaluate("!app.engine3d.surface.worker"), "Close-up water at startup"
     def state(expr):
         return page.evaluate("() => {const s=app.state;return " + expr + "}")
 
@@ -197,12 +199,14 @@ def exercise(browser, base, mobile):
     }"""), "Lake tint or tile seam"
     page.evaluate("window.app=__EARTH_V2__")
     page.evaluate("app.engine3d.flyTo(30.55,114.30,.0042,0,0,80)")
-    page.wait_for_function("!!app.engine3d.surface.layer?.texture")
+    page.wait_for_function("!!app.engine3d.surface.layer?.water")
     assert page.evaluate("""() => {
-        const e=app.engine3d, {water,texture,ppd}=e.surface.layer;
-        return ppd===6000 && e.gl.isTexture(water) && e.gl.isTexture(texture) &&
+        const e=app.engine3d, {water,ppd,request}=e.surface.layer;
+        const maxSpan = Math.max(request.spanX,request.spanY);
+        const expected = maxSpan*6000 <= request.maxSize ? 6000 : maxSpan*3000 <= request.maxSize ? 3000 : 1500;
+        return ppd===expected && e.gl.isTexture(water) &&
             !e.surface.failure && e.gl.getError()===0;
-    }"""), "Near-field satellite layers"
+    }"""), "Near-field water"
     page.evaluate("app.engine3d.flyTo(30.55,114.30,.23,0,0,80)")
     page.wait_for_function("!app.engine3d.surface.worker && !app.engine3d.surface.layer")
     assert not errors, errors

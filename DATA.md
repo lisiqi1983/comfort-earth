@@ -8,7 +8,7 @@ record their settings in metadata.json. Credit the sources in SOURCES.txt.
 
 ## Inspect the city inventory
 
-The three website archives share a data/ directory. install_data.py verifies
+The four website archives share a data/ directory. install_data.py verifies
 the archive digests before extracting the listed data members and checks each
 file digest. No Git LFS checkout or API key is needed.
 
@@ -99,22 +99,47 @@ deployment. The browser loads only the selected water layer on zoom.
 Shore shading is illustrative. Water colours encode neither measured
 depth nor comfort scores.
 
-## Near-field surface data
+## Near-field water
 
-The v1.6 city pack includes `data/surface_v1/index.json`. Each record gives
-the centre (longitude, latitude) and width and height in samples at 6,000
-samples per degree. Each corresponding `.bin.gz` contains one unsigned byte
-per sample, north to south, west to east. It counts class 80 in the four
-original ESA WorldCover pixels. The RGB WebP covers the same bounds at
-3,000 pixels per degree. RGBNIR bands R, G and B from the 2021 median
-composite overview are scaled from 0–4000 into 0–255 with clipping.
+The water archive covers the 2,651 source tiles in the [ESA WorldCover
+2021 v200 Map inventory](https://registry.opendata.aws/esa-worldcover/).
+It uses the native 2×, 4× and 8× overviews. The highest sampling rate
+is 6,000 pixels per degree, about 18.5 m north–south. The recoding preserves
+the three derived classes exactly at each overview level. It discards all
+land-type distinctions. It cannot recover the original 10 m pixels.
 
-The extracts cover the Wuhan and Luzhou confluences, the Three Gorges
-reservoir, Vicksburg and part of the Brahmaputra in Assam. Elsewhere the
-browser reads the same [public files](https://registry.opendata.aws/esa-worldcover/)
-through the static cache. Raster data are optional. Camera position,
-connectivity and source coverage determine which level can be displayed.
-The original HYD1 layer remains available at all times.
+Each file spans one degree. `data/water_v1/6000/N30E114.cew` starts at
+31° N, 114° E and runs south to 30° N and east to 115° E. Names refer to
+the southwest corner. All rows run west to east, starting in the north.
+
+* A CEW1 file starts with four ASCII magic bytes followed by little-endian
+  width, height, block side and samples per degree (four uint16 values),
+  then payload length and the Adler-32 of the offset table (two uint32 values).
+* The table has one uint32 per 750 × 750 block in row-major order plus an
+  end offset. The low 30 bits give a byte offset from the payload start.
+  The top two bits encode a mixed block (0), all other cover (1), permanent
+  water (2) or missing data (3). Uniform blocks have no payload.
+* Each mixed block contains the [categorical bitstream](src/data/workers/shore.mjs)
+  and its little-endian Adler-32. The decoder returns 0 for other cover, 1
+  for permanent water and 2 for unknown. Missing data never defines a bank.
+  The renderer filters narrow gaps and shades an approximate distance field.
+  Use the decoded mask for analysis, before those display operations.
+
+### Rebuild the water archive
+
+Use Node.js 18+ and Python 3.11+. The full build reads tens of GB over
+the network. Run on a machine near the source with adequate bandwidth.
+Pass a final argument such as `N30E114` to the builder for a single
+3° source. A repeated run verifies completed files before resuming.
+
+```sh
+python tools/water_catalog.py cover.json src/data/workers/coverage.mjs
+node tools/water-build.mjs cover.json output 4
+python tools/water_pack.py cover.json output SOURCES.md comfort-earth-v23-water.zip
+node tools/test-water.mjs
+```
+
+See [attribution and reuse terms](SOURCES.md) when redistributing extracts.
 
 ## Rebuild river geometry
 

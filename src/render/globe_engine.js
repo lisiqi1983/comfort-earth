@@ -198,7 +198,7 @@ export class GlobeEngine3D {
     this.hydroTiles = new VectorTileLayer(gl, 'hydro', vectorBridge, req, { maxTiles: 300, pinMaxZ: 2, rgb565: true, useMipmap: true });
 
     this.uTile = this.cacheUniforms(this.tileProg, [
-      'uSurfaceBox','uSurfaceMix','uSurfaceWater','uSurfaceRGB',
+      'uSurfaceBox','uSurfaceMix','uSurfaceWater',
       'uViewProj', 'uTile', 'uExag', 'uBaseExag', 'uDemTex', 'uBaseDemTex', 'uHasDem', 'uDemUvXform', 'uSatUvXform', 'uBorderUvXform', 'uLandUvXform', 'uHydroUvXform',
       'uCamEye', 'uSunDir', 'uCamDist', 'uCamPitch', 'uTileZ', 'uDemTileZ', 'uSatTileZ', 'uBasemapMode', 'uHasSat', 'uHasBorder', 'uHasLandTile', 'uHasHydro', 'uShowHydro', 'uShowSnow', 'uShowAdmin0', 'uShowAdmin1', 'uClimateOpacity',
       'uSmoothClimate', 'uShowIsolines', 'uThresholdMin', 'uAltShader', 'uAltExp', 'uAltStartM',

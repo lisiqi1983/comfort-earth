@@ -19,7 +19,7 @@ def install():
     checksums = dict(line.split()[::-1] for line in (ROOT / "SHA256SUMS").read_text().splitlines())
     with tempfile.TemporaryDirectory(dir=ROOT) as folder:
         tmp = Path(folder)
-        for group in ("cities", "climate", "terrain"):
+        for group in ("cities", "climate", "terrain", "water"):
             archive = ROOT / f"comfort-earth-v23-{group}.zip"
             if digest(archive) != checksums[archive.name]:
                 raise ValueError(f"Invalid SHA-256 for {archive.name}")

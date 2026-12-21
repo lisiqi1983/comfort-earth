@@ -142,9 +142,9 @@ export const TERRAIN_FS = `#version 300 es
   uniform float uAltStartM;
 
   uniform sampler2D uDemTex, uBaseDemTex, uSatTex, uBlueMarbleTex, uLandMaskTex, uClimateTex, uBorderTex, uLandTileTex, uHydroTex;
-  uniform highp sampler2D uSurfaceWater, uSurfaceRGB;
+  uniform highp sampler2D uSurfaceWater;
   uniform vec4 uSurfaceBox;
-  uniform vec3 uSurfaceMix;
+  uniform vec2 uSurfaceMix;
   out vec4 fragColor;
   const float PI = 3.141592653589793;
 
@@ -632,6 +632,11 @@ ${GLSL_SCORE_TO_RGB}
       vec2 margin = min(suv, 1.0 - suv);
       float valid = smoothstep(.003,.047,min(margin.x,margin.y));
       float code = textureLod(uSurfaceWater, suv, 0.).r * 255.;
+      // Linear interpolation against the zero sentinel can create a false bank.
+      ivec2 extent = textureSize(uSurfaceWater, 0);
+      ivec2 cell = min(ivec2(clamp(suv,0.,1.) * vec2(extent)), extent-1);
+      float centerCode = texelFetch(uSurfaceWater, cell, 0).r * 255.;
+      if (centerCode < 1. || abs(centerCode-code) > 12.) code = centerCode;
       float D = (code - 128.) / 7.;
       float px = clamp(.56 * length(vec2(dFdx(D),dFdy(D))),.56,3.5);
       float blend = valid * uSurfaceMix.x * smoothstep(.35,.97,landAlpha)
@@ -641,30 +646,9 @@ ${GLSL_SCORE_TO_RGB}
       float roll = vnoise3Grad(N*2140.).x;
       float rip = vnoise3Grad(N*10500.).x * near;
       float flow = roll*.05 + rip*.013;
-      float shelf = exp2(-max(0.,D)*.38/max(.2,uSurfaceMix.z));
+      float shelf = exp2(-max(0.,D)*.38/max(.2,uSurfaceMix.y));
       vec3 river = mix(vec3(.132,.319,.368)+vec3(.9,1.,.94)*flow,
                        vec3(.309,.518,.52),shelf*.79);
-      if (abs(uSurfaceMix.y)>0.) {
-        vec3 radiance=textureLod(uSurfaceRGB,suv,0.).rgb;
-        vec3 est=textureLod(uSurfaceRGB,suv,1.4).rgb;
-        vec3 local=textureLod(uSurfaceRGB,suv,3.45).rgb;
-        if (uSurfaceMix.y < 0.) {
-          radiance=vec3(radiance.r); est=vec3(est.r); local=vec3(local.r);
-        }
-        vec3 L=vec3(.33,.49,.18);
-        float fine=clamp(dot(radiance-est,L)/(dot(est,L)+.04),-.5,.5);
-        float mid=clamp(dot(est-local,L)/(dot(local,L)+.04),-.38,.38);
-        float visual=abs(uSurfaceMix.y)*smoothstep(.005,.045,dot(est,L))*near;
-        dryTerrain *= 1. + visual * (fine*.34 + mid*.22);
-        visual*=step(0.,uSurfaceMix.y);
-        float silt = smoothstep(-.034,.062,est.r-.84*est.g);
-        vec3 hue=mix(vec3(.146,.337,.337),vec3(.352,.384,.337),silt);
-        float tone=clamp(dot(est,L)-.205,-.12,.11);
-        river=mix(river,hue+vec3(.82,1.,.96)*(tone*.57+flow),visual*.73*(1.-.8*shelf));
-        // A hint of the underlying reflectance, never a classified sand bar.
-        float bright = smoothstep(.39,.55,dot(radiance,L))*smoothstep(.4,2.,D);
-        river=mix(river,clamp(radiance,0.,.74),visual*bright*.46);
-      }
       vec3 detailed = mix(dryTerrain*(1.-.115*exp(-abs(D+.9)*.57)),river,wet);
       col=mix(col,detailed,blend);
       lakeMask=mix(lakeMask,wet,blend);

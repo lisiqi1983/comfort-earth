@@ -1,6 +1,6 @@
 # Comfort Earth
 
-[Explore the globe](https://comfortearth.org/) · [Download data](https://github.com/lisiqi1983/comfort-earth/releases/tag/v1.6.0) · [Sources and terms](SOURCES.md)
+[Explore the globe](https://comfortearth.org/) · [Download data](https://github.com/lisiqi1983/comfort-earth/releases/tag/v1.7.0) · [Sources and terms](SOURCES.md)
 
 Explore outdoor comfort on a **0.25° global land grid** in 11 languages.
 Pick a point on land to see its local climate, even outside a city. The city
@@ -33,7 +33,7 @@ point. Review them before sharing. The rendering and QR libraries load on demand
 
 ## Get the data
 
-The [v1.6.0 release](https://github.com/lisiqi1983/comfort-earth/releases/tag/v1.6.0)
+The [v1.7.0 release](https://github.com/lisiqi1983/comfort-earth/releases/tag/v1.7.0)
 includes data version 23. Start with **Comfort-Earth-GridFurl.zip** for a small,
 ready-to-use research example. It includes the global score grid, 12,140 ranked
 urban centres, CSV tables, a Python reader and an offline visual viewer. Unzip it,
@@ -41,23 +41,20 @@ open GridFurl-0.1.0.html and select scores.gfz or cities.gfz.
 
 | Website data archive | Contents |
 | --- | --- |
-| [comfort-earth-v23-cities.zip](https://github.com/lisiqi1983/comfort-earth/releases/download/v1.6.0/comfort-earth-v23-cities.zip) | City inventory, population-weighted zones, cartography, place names and manifest |
+| [comfort-earth-v23-cities.zip](https://github.com/lisiqi1983/comfort-earth/releases/download/v1.7.0/comfort-earth-v23-cities.zip) | City inventory, population-weighted zones, cartography, place names and manifest |
 | [comfort-earth-v23-climate.zip](https://github.com/lisiqi1983/comfort-earth/releases/download/v1.0.0/comfort-earth-v23-climate.zip) | 49 climate and environmental fields, 8,280 chart blocks and their catalogue |
 | [comfort-earth-v23-terrain.zip](https://github.com/lisiqi1983/comfort-earth/releases/download/v1.0.0/comfort-earth-v23-terrain.zip) | 3,854 terrain files and their spatial index |
+| [comfort-earth-v23-water.zip](https://github.com/lisiqi1983/comfort-earth/releases/download/v1.7.0/comfort-earth-v23-water.zip) | Three levels of permanent water masks for close views |
 
-Version 1.6 draws close-up water surfaces and terrain texture from ESA WorldCover
-in a browser worker and WebGL. The city archive includes five compact regional
-extracts. Other areas use [optional static byte ranges](deploy/README.md#worldcover-data)
-from the same source. Without imagery the globe retains its vector basemap.
-See the [place name audit](tools/README.md) for the checks and their limits.
-Water colours are illustrative. The climate and terrain archives remain
-unchanged from 1.0. For a clean install use the three links above. To upgrade
-from 1.5, update the application code and extract the city archive's `data/`
-directory over your installed copy. The climate, scores and rankings are unchanged.
+Zoom in to see the riverbanks, islands and lake edges mapped in ESA WorldCover
+2021. The browser requests small [water blocks](DATA.md#near-field-water)
+for the current view, then shades the banks over GridFurl terrain. Water colours
+are illustrative. These map details have no effect on climate scores or rankings.
+See the [place name audit](tools/README.md) for checks on city labels.
 
 ## Run locally
 
-Use Python 3.11 or newer and a WebGL 2 browser. Download the three website
+Use Python 3.11 or newer and a WebGL 2 browser. Download the four website
 archives to the repository root. The script verifies [SHA256SUMS](SHA256SUMS)
 and installs the data. It does not contact any service.
 

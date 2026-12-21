@@ -1,0 +1,52 @@
+name: Attach verified water archive
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Draft release tag for this revision
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  attach:
+    if: github.repository == 'lisiqi1983/comfort-earth' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+      FILE: comfort-earth-v23-water.zip
+    steps:
+      - name: Check draft and get expected digest from this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          id=$(gh api "repos/$GH_REPO/releases?per_page=50" |
+            jq -er --arg tag "$TAG" --arg sha "$GITHUB_SHA" --arg file "$FILE" '
+              .[] | select(.tag_name==$tag and .draft and .target_commitish==$sha)
+              | select(all(.assets[]; .name!=$file)) | .id')
+          [[ "$id" =~ ^[0-9]+$ ]]
+          echo "DRAFT_ID=$id" >> "$GITHUB_ENV"
+          gh api "repos/$GH_REPO/contents/SHA256SUMS?ref=$GITHUB_SHA" --jq .content |
+            base64 -d | awk -v f="$FILE" '$2==f {print $1 "  " f}' > expected
+          test "$(wc -l < expected)" -eq 1
+      - name: Fetch static archive and verify locally on the runner
+        run: |
+          set -euo pipefail
+          curl --proto '=https' -fsS --retry 3 --max-time 780 "https://comfortearth.org/data/$FILE" -o "$FILE"
+          sha256sum --check expected
+      - name: Attach without overwriting existing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --proto '=https' -fsS -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/zip' \
+            --data-binary "@$FILE" "https://uploads.github.com/repos/$GH_REPO/releases/$DRAFT_ID/assets?name=$FILE" \
+            -o receipt.json
+          jq -e --arg digest "sha256:$(cut -d' ' -f1 expected)" \
+            '.state=="uploaded" and .digest==$digest' receipt.json

@@ -28,15 +28,11 @@ def verify():
     check(manifest["data_version"] == 23, "Unexpected release")
     water = ROOT / manifest["files"]["hydro"]
     check(water == DATA / "hydro_shores.bin.gz", "Expected the detailed hydro layer")
-    folder = DATA / "surface_v1"
-    windows = load(folder / "index.json")
-    check(len(windows) >= 5, "Missing WorldCover extracts")
-    for win in windows:
-        key = win["key"]
-        check(re.fullmatch(r"\d+-\d+", key), "Invalid extract name")
-        mask = gzip.decompress((folder / (key + ".bin.gz")).read_bytes())
-        check(len(mask) == win["w"] * win["h"] and max(mask) == 4, "Invalid water coverage")
-        check((folder / (key + ".webp")).read_bytes()[8:12] == b"WEBP", "Missing RGB texture")
+    for ppd in (6000, 3000, 1500):
+        folder = DATA / "water_v1" / str(ppd)
+        check(sum(1 for _ in folder.glob("*.cew")) == 23859, "Incomplete water level")
+        with (folder / "N30E114.cew").open("rb") as f:
+            check(f.read(4) == b"CEW1" and int.from_bytes(f.read(2), "little") == ppd, "Water header")
     hydro = gzip.decompress(water.read_bytes())
     check(hydro.startswith(b"HYD1\x02\0\0\0"), "Water layer")
     check(int.from_bytes(hydro[12:16], "little") >= 190_000, "Missing detailed rivers")
@@ -106,6 +102,10 @@ def verify():
         thread.start()
         try:
             base = f"http://127.0.0.1:{server.server_port}/"
+            req = Request(base + "data/water_v1/6000/N30E114.cew", headers={"Range": "bytes=0-279"})
+            with urlopen(req, timeout=10) as response:
+                body = response.read()
+                check(response.status == 206 and body[:4] == b"CEW1" and len(body) == 280, "Water range")
             path = grid / "global_annual_cdf.gfz"
             req = Request(base + path.relative_to(ROOT).as_posix(), headers={"Range": "bytes=128-255"})
             with urlopen(req, timeout=10) as response:

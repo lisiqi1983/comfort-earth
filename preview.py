@@ -40,7 +40,8 @@ class Preview(http.server.BaseHTTPRequestHandler):
         file = ((APP / "site" if generated else APP) / path).resolve()
         if not file.is_relative_to(APP):
             return self.send_error(404)
-        if data and path.startswith("data/gridfurl/") and file.suffix == ".gfz":
+        if ((path.startswith("data/gridfurl/") and file.suffix == ".gfz") or
+                (path.startswith("data/water_v1/") and file.suffix == ".cew")):
             return serve_grid(self,file)
         use_gzip = "gzip" in self.headers.get("Accept-Encoding", "") and file.suffix in {
             ".html",".json",".css",".js",".mjs",".wasm",".svg"}
