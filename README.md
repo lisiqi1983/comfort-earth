@@ -1,8 +1,12 @@
 # Comfort Earth
 
-[Explore the globe](https://comfortearth.org/) · [Download data](https://github.com/lisiqi1983/comfort-earth/releases/tag/v1.3.0) · [Sources and terms](SOURCES.md)
+[Explore the globe](https://comfortearth.org/) · [Download data](https://github.com/lisiqi1983/comfort-earth/releases/tag/v1.4.0) · [Sources and terms](SOURCES.md)
 
-Explore outdoor thermal comfort across **12,140 urban centres** in 11 languages.
+Explore outdoor comfort on a **0.25° global land grid** in 11 languages.
+Pick a point on land to see its local climate, even outside a city. The city
+rankings aggregate grid cells for **12,140 urban centres**. The same colour
+represents the same comfort score regardless of whether heat or cold caused
+the discomfort.
 Change the UTCI comfort range, choose a season and compare places. The browser
 computes rankings locally from the 2006–2025 climatology and population weights.
 [GridFurl](https://github.com/lisiqi1983/GridFurl) serves the climate fields and
@@ -29,7 +33,7 @@ point. Review them before sharing. The rendering and QR libraries load on demand
 
 ## Get the data
 
-The [v1.3.0 release](https://github.com/lisiqi1983/comfort-earth/releases/tag/v1.3.0)
+The [v1.4.0 release](https://github.com/lisiqi1983/comfort-earth/releases/tag/v1.4.0)
 includes data version 23. Start with **Comfort-Earth-GridFurl.zip** for a small,
 ready-to-use research example. It includes the global score grid, 12,140 ranked
 urban centres, CSV tables, a Python reader and an offline visual viewer. Unzip it,
@@ -37,14 +41,15 @@ open GridFurl-0.1.0.html and select scores.gfz or cities.gfz.
 
 | Website data archive | Contents |
 | --- | --- |
-| [comfort-earth-v23-cities.zip](https://github.com/lisiqi1983/comfort-earth/releases/download/v1.3.0/comfort-earth-v23-cities.zip) | City inventory, population-weighted zones, cartography, place names and manifest |
+| [comfort-earth-v23-cities.zip](https://github.com/lisiqi1983/comfort-earth/releases/download/v1.4.0/comfort-earth-v23-cities.zip) | City inventory, population-weighted zones, cartography, place names and manifest |
 | [comfort-earth-v23-climate.zip](https://github.com/lisiqi1983/comfort-earth/releases/download/v1.0.0/comfort-earth-v23-climate.zip) | 49 climate and environmental fields, 8,280 chart blocks and their catalogue |
 | [comfort-earth-v23-terrain.zip](https://github.com/lisiqi1983/comfort-earth/releases/download/v1.0.0/comfort-earth-v23-terrain.zip) | 3,854 terrain files and their spatial index |
 
-Version 1.3 updates the city archive and example export. The climate and terrain
-archives are unchanged from 1.0. Use the three links above for a clean install.
-For an installed copy, replace just the city archive's data files and update the
-application code. Climate data and scores are unchanged.
+Version 1.4 refines 687 lake outlines and adds shaded shallows to the globe.
+Water colours are illustrative. The climate and terrain archives remain
+unchanged from 1.0. For a clean install use the three links above. To upgrade
+from 1.3, update the application code and extract the city archive's `data/`
+directory over your installed copy. The climate, scores and rankings are unchanged.
 
 ## Run locally
 

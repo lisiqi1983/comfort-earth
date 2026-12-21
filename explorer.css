@@ -144,11 +144,14 @@ html[dir=rtl] :is(.where,.searchResult,.ex-options button){text-align:start}
 #stage #hudBottom{left:50%;right:auto;bottom:68px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 2 * var(--right) - 30px);display:flex}
 #stage:has(#compareTray:not([hidden])) #hudBottom,#stage.week-open #hudBottom{bottom:18px}
 #stage .hud-pill{padding:8px 16px;border-radius:13px;background:#fffef9ce;box-shadow:none;max-width:100%}
-.hud-legend{gap:13px}
+.hud-legend{gap:13px;flex-shrink:1;min-width:0}
+.hud-leg-copy{display:grid;line-height:1.25;gap:1px}
+.hud-leg-note{font-size:10px;color:#43504a}
+.hud-ramp-wrap{min-width:102px}
 .hud-leg-title{color:#212d29;font-weight:500;font-size:12px}
 .hud-ramp-wrap{width:185px;gap:4px}
 .legend-ticks{font-size:10px}
-.ramp{height:6px}
+.ramp{height:7px;box-shadow:inset 0 0 0 1px #26372726}
 #stage #dnaCard{position:fixed;left:var(--edge);right:auto;bottom:auto;top:calc(var(--bar) + var(--edge));width:max(360px,var(--left));max-height:calc(100dvh - var(--bar) - 2 * var(--edge) - 56px);padding:17px;border-radius:18px;background:#f8f6eff7;overscroll-behavior:contain}
 body:has(#dnaCard:not([hidden])) #leftDock{visibility:hidden}
 .dna-head h3{font-size:19px}

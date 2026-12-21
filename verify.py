@@ -26,6 +26,9 @@ def load(path):
 def verify():
     manifest = load(DATA / "manifest.json")
     check(manifest["data_version"] == 23, "Unexpected release")
+    water = ROOT / manifest["files"]["hydro"]
+    check(water == DATA / "hydro_shores.bin.gz", "Expected the v1.4 city archive")
+    check(gzip.decompress(water.read_bytes()).startswith(b"HYD1\x02\0\0\0"), "Water layer")
     grid = ROOT / manifest["files"]["grid_root"]
     fields = load(grid / "delivery.json")["fields"]
     check(len(fields) == 49, "Field count")

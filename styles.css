@@ -444,7 +444,7 @@ button.r-row { padding: 8px 10px; text-align: start; }
 .hud-legend { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .hud-leg-title { font-size: 11px; color: var(--jade); font-weight: 600; }
 .hud-ramp-wrap { width: 132px; display: flex; flex-direction: column; gap: 2px; }
-.ramp { height: 5px; border-radius: 3px; background: linear-gradient(to right,#67383f 0%,#964f43 25%,#c47c50 50%,#dca35f 60%,#e8c781 70%,#e6dfa7 80%,#a3be87 87.5%,#579875 93.5%,#175944 100%); }
+.ramp { height: 5px; border-radius: 3px; }
 .legend-ticks { display: flex; justify-content: space-between; font-size: 9.5px; line-height: 1; color: var(--muted); }
 
 .week-bar {

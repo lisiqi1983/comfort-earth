@@ -6,9 +6,9 @@
   <meta name="color-scheme" content="light">
   <title>全球体感舒适度 3D 地形地球 · 体感 · 旅游 · 宜居</title>
   <link rel="canonical" href="https://comfortearth.org/">
-  <meta name="description" content="在全球 12,140 座城市中寻找适合你的气候。按月份、体感温区和旅行偏好比较城市，查看 2006–2025 年室外体感舒适度。">
-  <meta property="og:title" content="Comfort Earth · 哪座城市的气候更适合你？">
-  <meta property="og:description" content="比较全球 12,140 座城市，按你的舒适温区和出行月份重新排名。">
+  <meta name="description" content="在全球陆地地图上选点，按温区和月份查看 2006–2025 年的户外舒适度，比较各地的旅游与宜居条件和 12,140 座城市的排名。">
+  <meta property="og:title" content="Comfort Earth · 哪里的气候更适合你？">
+  <meta property="og:description" content="在全球陆地上选点查看气候舒适度，也可按你的温区和月份给 12,140 座城市重新排名。">
   <meta property="og:image" content="https://comfortearth.org/pages/zh-index.jpg">
   <meta property="og:url" content="https://comfortearth.org/">
   <meta property="og:type" content="website">
@@ -324,8 +324,8 @@
           <input class="single" type="range" id="rangePitch" min="0" max="72" step="1" value="12">
         </div>
         <div class="field-row">
-          <label for="rangeOpacity"><span data-i18n="lbl.opacity">热力透明度</span> <b id="opVal">76%</b></label>
-          <input class="single" type="range" id="rangeOpacity" min="0" max="100" step="2" value="76">
+          <label for="rangeOpacity"><span data-i18n="lbl.opacity">评分着色强度</span> <b id="opVal">78%</b></label>
+          <input class="single" type="range" id="rangeOpacity" min="0" max="100" step="2" value="78">
         </div>
         <div class="field-row">
           <label for="rangeSpot"><span data-i18n="lbl.spot">仅点亮 ≥</span> <b id="spotVal">全部</b></label>
@@ -454,7 +454,10 @@
     </div>
     <div class="glass hud-pill">
       <div class="hud-legend">
-        <span class="hud-leg-title" id="legendLabel">舒适度评分</span>
+        <div class="hud-leg-copy">
+          <span class="hud-leg-title" id="legendLabel">舒适度评分</span>
+          <span class="hud-leg-note" data-i18n="legend.highBetter">分数越高越舒适</span>
+        </div>
         <div class="hud-ramp-wrap">
           <div class="ramp"></div>
           <div class="legend-ticks"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>

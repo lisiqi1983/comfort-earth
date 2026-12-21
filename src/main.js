@@ -2,6 +2,7 @@
  * Application Composition Root (ES Module entrypoint for index.html).
  * Wires L1 Data/Workers -> L2 Algo -> L4 Render -> L3 App UI.
  */
+import { SCORE_GRADIENT } from './algo/scoring_spec.js';
 import { shardCache } from './data/shard_cache.js';
 import { TerrainStore } from './data/codecs/terrain_store.js';
 
@@ -25,6 +26,7 @@ import { CityCompareController } from './app/city_compare.js';
 import { initEarthApp } from './app/app.js';
 
 try {
+  document.querySelector('.hud-legend .ramp').style.backgroundImage = SCORE_GRADIENT;
   initEarthApp({
     shardCache,
     TerrainStore,

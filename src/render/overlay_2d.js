@@ -7,7 +7,7 @@
  *  - Projects city residential zone polygons (footprints) with Top-30% Population CVaR core highlights
  *  - Draws clicked probe reticle & pinned comparison markers
  */
-import { scoreToCss, scoreToTextCss } from '../algo/scoring_spec.js';
+import { scoreToCss, scoreToMapTextCss } from '../algo/scoring_spec.js';
 
   const PI = Math.PI;
   const RAD = PI / 180;
@@ -1051,7 +1051,7 @@ import { scoreToCss, scoreToTextCss } from '../algo/scoring_spec.js';
           if (!forceShow) budgetUsed++;
 
           const dotCol = hasScore ? scoreToCss(score) : '#667670';
-          const textCol = hasScore ? scoreToTextCss(score) : '#52615a';
+          const textCol = hasScore ? scoreToMapTextCss(score) : '#d5e0ea';
           const spotDim = thresholdMin > 0 && hasScore && score < thresholdMin;
           ctx.globalAlpha = spotDim ? 0.42 : 1;
 
@@ -1071,34 +1071,23 @@ import { scoreToCss, scoreToTextCss } from '../algo/scoring_spec.js';
           ctx.arc(x, y, dotR, 0, PI * 2);
           ctx.fillStyle = dotCol;
           ctx.fill();
-          ctx.lineWidth = 2.4;
-          ctx.strokeStyle = 'rgba(22, 43, 36, .72)';
-          ctx.stroke();
-          ctx.lineWidth = 1.2;
-          ctx.strokeStyle = '#fffdf2';
+          ctx.lineWidth = 1.35;
+          ctx.strokeStyle = isSelected ? '#79ffe1' : '#04111d';
           ctx.stroke();
 
-          // Maintain ink contrast on both snowy peaks and deep ocean.
-          ctx.fillStyle = isSelected ? '#154c3b'
-            : visualTier === 0 ? 'rgba(255, 254, 249, .97)' : 'rgba(255, 254, 249, .92)';
+          // The label backing keeps scores readable over both snow and water.
+          ctx.fillStyle = isSelected ? 'rgba(6, 28, 34, .96)' : 'rgba(6, 19, 31, .88)';
           ctx.beginPath();
-          ctx.roundRect(chosenL, chosenT, pillW, pillH, 3);
+          ctx.roundRect(chosenL, chosenT, pillW, pillH, 4);
           ctx.fill();
-
-          if (isSelected) {
-            ctx.lineWidth = 1.4;
-            ctx.strokeStyle = '#fff7d9';
-            ctx.stroke();
-          } else {
-            ctx.lineWidth = 1;
-            ctx.strokeStyle = 'rgba(39, 53, 46, 0.34)';
-            ctx.stroke();
-          }
+          ctx.lineWidth = isSelected ? 1.4 : 1;
+          ctx.strokeStyle = isSelected ? '#79ffe1' : 'rgba(156, 211, 232, .26)';
+          ctx.stroke();
 
           const textY = chosenT + (pillH === 17 ? 12.2 : 12.8);
-          ctx.fillStyle = isSelected ? '#fffef9' : '#212d29';
+          ctx.fillStyle = '#f7fbff';
           ctx.fillText(name, chosenL + 5, textY);
-          ctx.fillStyle = isSelected ? '#f5dc9a' : textCol;
+          ctx.fillStyle = textCol;
           ctx.fillText(scText, chosenL + 10 + nameW, textY);
 
           this.visibleCityScreen.push({

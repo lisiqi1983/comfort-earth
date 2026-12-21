@@ -734,7 +734,65 @@ function gatherHydro(buckets, stampArr, stampVal, minX, minY, maxX, maxY, minZAr
   }
 }
 
-export function drawHydroTile(ctx, d, index, stampRef, z, x, y, S = 256) {
+// Keep the distance calculation local to the tile worker. The apron gives
+// both sides of a tile boundary the same view of nearby shores and islands.
+const SHORE = 18;
+export const HYDRO_CANVAS = 256 + 2 * SHORE;
+const shoreDist = new Uint8Array(HYDRO_CANVAS * HYDRO_CANVAS);
+
+// Chamfer distance in thirds of a texel. R remains water coverage, B ice.
+// G encodes rivers on land and distance to shore inside a lake. This keeps
+// the original 256² RGB565 texture and requires no extra texture sampling.
+function packLakes(ctx) {
+  const w = HYDRO_CANVAS, limit = 3 * SHORE;
+  const rgba = ctx.getImageData(0, 0, w, w).data;
+  const d = shoreDist;
+  for (let i = 0; i < d.length; i++) {
+    const a = rgba[4 * i];
+    d[i] = a < 255 ? Math.round(a * (3 / 255)) : limit;
+  }
+  for (let y = 1; y < w - 1; y++) {
+    for (let i = y * w + 1, end = i + w - 2; i < end; i++) {
+      if (d[i] > 3) d[i] = Math.min(d[i], d[i-1]+3, d[i-w]+3, d[i-w-1]+4, d[i-w+1]+4);
+    }
+  }
+  for (let y = w - 2; y > 0; y--) {
+    for (let i = y * w + w - 2, end = y * w; i > end; i--) {
+      if (d[i] > 3) d[i] = Math.min(d[i], d[i+1]+3, d[i+w]+3, d[i+w-1]+4, d[i+w+1]+4);
+    }
+  }
+  const pixels = new Uint16Array(256 * 256);
+  for (let y = 0, p = 0; y < 256; y++) {
+    let i = (y + SHORE) * w + SHORE;
+    for (let x = 0; x < 256; x++, i++) {
+      const j = 4 * i;
+      const green = rgba[j] ? Math.round(d[i] * (63 / limit)) : rgba[j+1] >> 2;
+      pixels[p++] = ((rgba[j] & 248) << 8) | (green << 5) | (rgba[j+2] >> 3);
+    }
+  }
+  return pixels;
+}
+
+// Round quantized corners only locally. Bound the tangent length in map
+// units as well as by each edge length, so long segments and islands stay put.
+function lakePath(ctx, pts, cap) {
+  const len = pts.length;
+  for (let i = 0; i < len; i += 2) {
+    const prev = (i + len - 2) % len, next = (i + 2) % len;
+    const x = pts[i], y = pts[i+1];
+    const ax = pts[prev]-x, ay = pts[prev+1]-y;
+    const bx = pts[next]-x, by = pts[next+1]-y;
+    const a = Math.min(0.32, cap / Math.max(0.001, Math.sqrt(ax*ax + ay*ay)));
+    const b = Math.min(0.32, cap / Math.max(0.001, Math.sqrt(bx*bx + by*by)));
+    if (i === 0) ctx.moveTo(x + ax*a, y + ay*a);
+    else ctx.lineTo(x + ax*a, y + ay*a);
+    ctx.quadraticCurveTo(x, y, x + bx*b, y + by*b);
+  }
+  ctx.closePath();
+}
+
+export function rasterHydroTile(ctx, d, index, stampRef, z, x, y) {
+  const S = 256;
   const n = 1 << z;
   const pad = 6 / (S * n);
   const bx0 = x / n - pad;
@@ -767,9 +825,12 @@ export function drawHydroTile(ctx, d, index, stampRef, z, x, y, S = 256) {
     return false;
   }
 
+  const shelf = lakeIds.length > 0 && z >= 5;
+  const margin = shelf ? SHORE : 0;
+  ctx.setTransform(1, 0, 0, 1, margin, margin);
   ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, S, S);
+  ctx.fillRect(-margin, -margin, S + 2*margin, S + 2*margin);
   ctx.globalCompositeOperation = 'lighter';
 
   const drawPolys = (blk, ids, colorHex) => {
@@ -794,6 +855,18 @@ export function drawHydroTile(ctx, d, index, stampRef, z, x, y, S = 256) {
           if (dCnt < 2) continue;
           let qx = rStartQx[ri];
           let qy = rStartQy[ri];
+          if (shelf && blk === d.lakes && dCnt >= 3) {
+            const pts = new Float32Array(dCnt * 2);
+            let di = dOff * 2;
+            for (let k = 0; k < dCnt; k++) {
+              pts[2*k] = (qx * HYDRO_INV_Q * n - x) * S;
+              pts[2*k+1] = (qy * HYDRO_INV_Q * n - y) * S;
+              qx += deltas[di++];
+              qy += deltas[di++];
+            }
+            lakePath(ctx, pts, 2.6 * tileScale * HYDRO_INV_Q);
+            continue;
+          }
           ctx.moveTo(((qx * HYDRO_INV_Q) * n - x) * S, ((qy * HYDRO_INV_Q) * n - y) * S);
           let dIdx = dOff * 2;
           for (let k = 0; k < dCnt; k++) {
@@ -874,7 +947,7 @@ export function drawHydroTile(ctx, d, index, stampRef, z, x, y, S = 256) {
       ctx.stroke();
     }
   }
-  return true;
+  return shelf ? packLakes(ctx) : packCanvasPixels(ctx, S, 'rgb565');
 }
 
 /**

@@ -13,14 +13,15 @@ import {
   seedLandMask025FromParsed,
   parseHydroBinary,
   buildHydroBuckets,
-  drawHydroTile,
+  HYDRO_CANVAS,
+  rasterHydroTile,
   packCanvasPixels,
 } from '../codecs/carto_parsers.js';
 
 const canvases = {
   border: new OffscreenCanvas(512, 512),
   land: new OffscreenCanvas(512, 512),
-  hydro: new OffscreenCanvas(256, 256),
+  hydro: new OffscreenCanvas(HYDRO_CANVAS, HYDRO_CANVAS),
 };
 const ctxOpts = { alpha: false, willReadFrequently: true };
 const ctxs = {
@@ -49,9 +50,9 @@ function rasterOne(layer, z, x, y) {
   }
   if (layer === 'hydro') {
     if (!hydroData || !hydroIdx) return { kind: 'empty', z, x, y };
-    const drawn = drawHydroTile(ctxs.hydro, hydroData, hydroIdx, stampRef, z, x, y, 256);
-    if (!drawn) return { kind: 'empty', z, x, y };
-    return { kind: 'rgb565', z, x, y, size: 256, pixels: packCanvasPixels(ctxs.hydro, 256, 'rgb565') };
+    const pixels = rasterHydroTile(ctxs.hydro, hydroData, hydroIdx, stampRef, z, x, y);
+    if (!pixels) return { kind: 'empty', z, x, y };
+    return { kind: 'rgb565', z, x, y, size: 256, pixels };
   }
   throw new Error(`Unknown vector layer: ${layer}`);
 }

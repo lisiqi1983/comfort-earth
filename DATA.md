@@ -77,6 +77,28 @@ the display language does not change the ID, grid cells or population weights.
   reader or open the HTML viewer offline. The viewer and codec are distributed
   with their own license information.
 
+## Rebuild detailed lake shores
+
+The v1.4 city archive already includes the refined shores. To reproduce the
+layer, start with the `data/hydro_v1.bin.gz` file from the
+[v1.3 city archive](https://github.com/lisiqi1983/comfort-earth/releases/download/v1.3.0/comfort-earth-v23-cities.zip).
+Place it under `data/` alongside the installed manifest. The builder requires
+Shapely 2 and the [HydroLAKES v1.0](SOURCES.md#map-layers) extract used for the water layer.
+
+```sh
+python build_shorelines.py path/to/hydrolakes_v10_ge5km2.jsonl.gz
+```
+
+Each input line contains a lake area in square kilometres (`a`) and the
+original polygon rings as longitude and latitude pairs (`r`). The builder
+matches outlines of lakes at least 180 km² to the installed HYD1 file.
+It keeps the base outline when the finer geometry fails the extent, area
+or island checks. The script writes `data/hydro_shores.bin.gz` and updates
+`files.hydro` in `data/manifest.json`. Include both files in the same
+deployment. The browser loads only the selected water layer on zoom.
+Shore shading is illustrative. Water colours encode neither measured
+depth nor comfort scores.
+
 ## Update the WebAssembly projection
 
 The repository includes a compiled module. To rebuild it with Clang and LLD

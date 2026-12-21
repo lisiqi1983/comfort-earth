@@ -8,17 +8,23 @@ export const ROWS = 721;
 export const COLS = 1440;
 export const N_CELLS = ROWS * COLS;
 
+// Indigo to violet to gold to jade to cyan. This is a comfort score:
+// cold and heat penalties of equal size always get the same colour.
 export const COLOR_STOPS = [
-  [0,    103,  56,  63],
-  [25,   150,  79,  67],
-  [50,   196, 124,  80],
-  [60,   220, 163,  95],
-  [70,   232, 199, 129],
-  [80,   230, 223, 167],
-  [87.5, 163, 190, 135],
-  [93.5,  87, 152, 117],
-  [100,   23,  89,  68],
+  [0,    38,  46, 108],
+  [25,   96,  86, 168],
+  [50,  168, 138, 217],
+  [60,  179, 137, 216],
+  [70,  233, 144, 115],
+  [80,  255, 203, 106],
+  [87.5, 188, 233, 149],
+  [93.5, 68, 221, 165],
+  [100,  78, 242, 250],
 ];
+
+export const SCORE_GRADIENT = `linear-gradient(to right, ${COLOR_STOPS
+  .map(([score, r, g, b]) => `rgb(${r}, ${g}, ${b}) ${score}%`)
+  .join(', ')}`;
 
 const DENOM_0 = 0.95 + 0.05 * Math.exp(0.65 * ((0 - 2500) / 1000));
 const DENOM_4100 = 0.95 + 0.05 * Math.exp(0.65 * ((4100 - 2500) / 1000));
@@ -51,6 +57,7 @@ export const COLOR_LUT = buildColormapLUT();
 
 export const COLOR_CSS_LUT = new Array(1001);
 export const TEXT_CSS_LUT = new Array(1001);
+const MAP_TEXT_LUT = new Array(1001);
 
 function srgbLin(c) {
   const s = c / 255;
@@ -66,6 +73,13 @@ for (let i = 0; i <= 1000; i++) {
   const b = COLOR_LUT[off + 2];
   COLOR_CSS_LUT[i] = `rgb(${r},${g},${b})`;
   const lum = 0.2126 * srgbLin(r) + 0.7152 * srgbLin(g) + 0.0722 * srgbLin(b);
+  // Map labels have a dark backing, while rankings and posters use ivory.
+  const lift = Math.min(1, Math.max(0, (0.32 - lum) / 0.30));
+  MAP_TEXT_LUT[i] = 'rgb(' + [
+    Math.round(r + (182 - r) * lift),
+    Math.round(g + (192 - g) * lift),
+    Math.round(b + (255 - b) * lift),
+  ].join(',') + ')';
   const ink = Math.min(1, Math.sqrt(0.10 / lum));
   TEXT_CSS_LUT[i] = `rgb(${Math.round(r * ink)},${Math.round(g * ink)},${Math.round(b * ink)})`;
 }
@@ -78,6 +92,11 @@ export function scoreToRGB(score) {
 export function scoreToCss(score) {
   const idx = Math.min(1000, Math.max(0, Math.round((score || 0) * 10)));
   return COLOR_CSS_LUT[idx];
+}
+
+export function scoreToMapTextCss(score) {
+  const idx = Math.min(1000, Math.max(0, Math.round((score || 0) * 10)));
+  return MAP_TEXT_LUT[idx];
 }
 
 export function scoreToTextCss(score) {

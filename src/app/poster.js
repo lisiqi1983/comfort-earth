@@ -1,4 +1,5 @@
 import qrcode from '../../vendor/qrcode-generator/2.0.4/qrcode.js';
+import {scoreToTextCss} from '../algo/scoring_spec.js';
 import {shareLabels} from './percentages.js';
 import {selectedMonthIndices} from '../algo/scoring_engine.js';
 
@@ -221,8 +222,7 @@ function draw(app, I, ui, data, url) {
     const dh = 565/rows.length;
     for (const [i,r] of rows.entries()) {
       const y = 576+dh*i, mid = y+dh*.44;
-      const isBest = rows.every(other => other.score <= r.score);
-      const color = isBest ? clay : pine;
+      const color = scoreToTextCss(r.score);
       const width = scale(r.score)*1000;
       text(r.title,99,mid-Math.min(36,dh*.17),Math.min(62,dh*.4),700,ink,486,'left',serif);
       text(r.region,100,mid+Math.min(37,dh*.185),Math.min(35,dh*.287),450,muted,488);
@@ -242,7 +242,7 @@ function draw(app, I, ui, data, url) {
       text(title,70,251,122,700,ink,592,'left',serif);
     }
     text(first.region,76,358,43,500,muted,576);
-    const width = text(first.score.toFixed(2),68,498,145,700,pine,418,'left',serif);
+    const width = text(first.score.toFixed(2),68,498,145,700,scoreToTextCss(first.score),418,'left',serif);
     text('/ 100',94+width,524,42,500,muted,118);
     text(mode,75,611,39,600,ink,640);
     rule(658);
@@ -275,7 +275,7 @@ function draw(app, I, ui, data, url) {
       values.forEach((v,i) => ctx.lineTo(x(i),y(v)));
       ctx.lineWidth=5; ctx.strokeStyle=pine; ctx.stroke();
       values.forEach((v,i) => {
-        const color = v === Math.max(...values) ? clay : pine;
+        const color = scoreToTextCss(v);
         disc(ctx,x(i),y(v),12,field);
         disc(ctx,x(i),y(v),8,color);
         text(String(Math.round(v)),x(i),y(v)-29,29,650,color,72,'center');

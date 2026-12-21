@@ -2817,7 +2817,7 @@ export function initEarthApp(deps) {
 
     bindUI();
     engine3d.resize();
-    engine3d.climateOpacity = 0.76;
+    engine3d.climateOpacity = Number($('rangeOpacity').value) / 100;
     engine3d.altStartM = state.params.altStartM;
     engine3d.showIsolines = $('btnIsolines')?.classList.contains('on') ?? false;
     engine3d.showHydro = $('btnHydro')?.classList.contains('on') ?? true;

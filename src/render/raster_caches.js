@@ -22,7 +22,8 @@ import {
   seedLandMask025FromParsed,
   parseHydroBinary,
   buildHydroBuckets,
-  drawHydroTile,
+  HYDRO_CANVAS,
+  rasterHydroTile,
   packCanvasPixels,
 } from '../data/codecs/carto_parsers.js';
 
@@ -689,7 +690,7 @@ export class VectorWorkerBridge {
       fb.hydroData = parseHydroBinary(fb.rawBuffers.hydro);
       fb.hydroIdx = buildHydroBuckets(fb.hydroData);
     }
-    const size = layer === 'hydro' ? 256 : 512;
+    const size = layer === 'hydro' ? HYDRO_CANVAS : 512;
     const { ctx } = this._getFbCtx(layer, size);
     const out = [];
     for (const [z, x, y] of tiles) {
@@ -705,9 +706,9 @@ export class VectorWorkerBridge {
         out.push({ kind: 'r8', z, x, y, size: 512, pixels: packCanvasPixels(ctx, 512, 'r8') });
       } else {
         if (!fb.hydroData || !fb.hydroIdx) { out.push({ kind: 'empty', z, x, y }); continue; }
-        const drawn = drawHydroTile(ctx, fb.hydroData, fb.hydroIdx, fb.stampRef, z, x, y, 256);
-        if (!drawn) { out.push({ kind: 'empty', z, x, y }); continue; }
-        out.push({ kind: 'rgb565', z, x, y, size: 256, pixels: packCanvasPixels(ctx, 256, 'rgb565') });
+        const pixels = rasterHydroTile(ctx, fb.hydroData, fb.hydroIdx, fb.stampRef, z, x, y);
+        if (!pixels) { out.push({ kind: 'empty', z, x, y }); continue; }
+        out.push({ kind: 'rgb565', z, x, y, size: 256, pixels });
       }
     }
     return out;

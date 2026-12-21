@@ -37,6 +37,33 @@ def exercise(browser, base, mobile):
         hit("#suggestions button:first-of-type")
         page.wait_for_selector("#dnaCard")
 
+    # Both cold and heat can cause low scores. Keep the legend in sync with
+    # the globe and check contrast on the two different label backgrounds.
+    assert page.evaluate("""async () => {
+        const spec=await import('./src/algo/scoring_spec.js');
+        const actual=getComputedStyle(document.querySelector('.ramp')).backgroundImage;
+        const swatch=document.createElement('i');
+        swatch.style.backgroundImage=spec.SCORE_GRADIENT;
+        document.body.appendChild(swatch);
+        const expected=getComputedStyle(swatch).backgroundImage;
+        swatch.remove();
+        if (actual==='none' || actual!==expected) return false;
+        const light=rgb=>rgb.reduce((y,v,k)=>{
+            const c=v/255;
+            return y+[.2126,.7152,.0722][k]*(c<=.04045?c/12.92:((c+.055)/1.055)**2.4);
+        },0);
+        const rgb=css=>css.match(/[0-9]+/g).map(Number);
+        for(let i=0;i<=1000;i++){
+            const s=i/10;
+            if((light(rgb(spec.scoreToMapTextCss(s)))+.05)/(light([36,48,58])+.05)<4.5 ||
+               (light([248,246,239])+.05)/(light(rgb(spec.scoreToTextCss(s)))+.05)<4.5)return false;
+        }
+        return spec.scoreToCss(0)==='rgb(38,46,108)' && spec.scoreToCss(100)==='rgb(78,242,250)'
+            && spec.COLOR_STOPS.every(([n,...rgb])=>spec.scoreToRGB(n).join()===rgb.join())
+            && document.querySelector('.hud-leg-note').innerText.trim()
+            && app.engine3d.climateOpacity === +document.querySelector('#rangeOpacity').value/100;
+    }""")
+
     if not mobile:
         # Switch units without silently changing the untouched endpoint or score.
         previous = state("s.computeSeq")
@@ -134,6 +161,22 @@ def exercise(browser, base, mobile):
         return getComputedStyle(slider).direction === 'rtl' &&
           Math.abs((r.right - bar.getBoundingClientRect().right) - (7.5 + (r.width-15)*fraction)) < 2;
     }""")
+    # Nam Co crosses the join between two hydro tiles. The joint should
+    # remain open water. The shallows must follow the actual shore.
+    page.evaluate("__EARTH_V2__.engine3d.flyTo(30.73,90.65,0.04,22,0,50)")
+    page.wait_for_function("__EARTH_V2__.engine3d.hydroTiles.hasData")
+    assert page.evaluate("""async () => {
+        const layer = __EARTH_V2__.engine3d.hydroTiles;
+        const [west, east] = await layer.bridge.rasterBatch('hydro', [[9,384,210],[9,385,210]]);
+        const green = p => (p >> 5) & 63;
+        const lake = p => (p >> 11) === 31;
+        const y = 19 * 256;
+        const line = west.pixels.subarray(y, y + 256);
+        const shore = line.findIndex(lake, 75);
+        const a = line[255], b = east.pixels[y];
+        return shore > 75 && shore < 190 && green(line[shore]) < green(line[shore+15])
+          && lake(a) && lake(b) && green(a) === 63 && green(b) === 63;
+    }"""), "Lake tint or tile seam"
     assert not errors, errors
     page.context.close()
     print("Mobile" if mobile else "Desktop", "search, ranking, comparison, CSV, shared links and RTL passed.")
