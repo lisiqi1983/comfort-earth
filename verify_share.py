@@ -162,7 +162,7 @@ def prepare(page, case):
     elif case == 'livable':
         page.click('#modeSwitch [data-mode=livable]')
         page.click('[data-lpreset=cleanair]')
-        page.click('#cityRuleSwitch [data-rule=top30]')
+        assert page.locator('#cityRuleSwitch .on').get_attribute('data-rule') == 'top30'
     elif case == 'zone':
         page.select_option('#selYears', '2021-2025')
     page.wait_for_function(READY)

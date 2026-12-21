@@ -1922,6 +1922,8 @@ export function initEarthApp(deps) {
     stopSeasonPlayback();
     state._preWeeklyRange = null;
     const p = state.params;
+    rulesByMode.delete(p.mode);
+    selectModeRule(p.mode);
     if (p.mode === 'thermal') {
       Object.assign(p, {
         loC: 9, hiC: 26, start: 1, end: 12, years: '2006-2025',
@@ -1955,10 +1957,21 @@ export function initEarthApp(deps) {
     recomputeAll();
   }
 
+  // Keep manual choices within each mode for the current session.
+  const rulesByMode = new Map();
+  function selectModeRule(mode, explicit) {
+    state.cityRule = explicit ?? rulesByMode.get(mode) ?? (mode === 'livable' ? 'top30' : 'all100');
+    for (const b of $('cityRuleSwitch').children) b.classList.toggle('on', b.dataset.rule === state.cityRule);
+  }
+
   function switchMode(newMode, forceMethod = null) {
     const p = state.params;
     const prevMode = p.mode;
     p.mode = newMode;
+    if (prevMode !== newMode) {
+      rulesByMode.set(prevMode, state.cityRule);
+      selectModeRule(newMode);
+    }
     if (forceMethod) p.method = forceMethod;
     else if (newMode !== 'thermal' && newMode !== prevMode) p.method = 'comfort';
 
@@ -2082,7 +2095,8 @@ export function initEarthApp(deps) {
     const hi = validNumber('hiC',17.7,30) ? +args.get('hiC') : p.hiC;
     if (lo < hi) { p.loC=lo; p.hiC=hi; }
     if (option('selScope','scope')) state.scope = $('selScope').value = args.get('scope');
-    if (['max','all100','top30'].includes(args.get('rule'))) state.cityRule = args.get('rule');
+    const rule = args.get('rule');
+    selectModeRule(p.mode, ['max','all100','top30'].includes(rule) ? rule : undefined);
     state.sortDir = args.get('sort')==='asc' ? 'asc' : 'desc';
     state.rankView = args.get('view')==='countries' ? 'countries' : 'cities';
     for(const b of $('rankViewSwitch').children)b.classList.toggle('on',b.dataset.view===state.rankView);
@@ -2095,7 +2109,6 @@ export function initEarthApp(deps) {
     if (option('selGeoRegion','region')) state.geoRegion = args.get('region');
     populateGeoSelectors();
     if (option('selGeoCountry','country')) state.geoCountry = $('selGeoCountry').value = args.get('country');
-    for (const b of $('cityRuleSwitch').children) b.classList.toggle('on', b.dataset.rule === state.cityRule);
     for (const b of document.querySelectorAll('[data-unit]')) b.classList.toggle('on', b.dataset.unit === p.unit);
     $('btnSortDir').classList.toggle('asc', state.sortDir === 'asc');
     $('btnSortDir').textContent = t(state.sortDir === 'asc' ? 'btn.sortAsc' : 'btn.sortDesc');
