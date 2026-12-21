@@ -8,7 +8,7 @@ import {fetchPointSeries} from '../data/rhythm.js';
  */
 
 const MAX_COMPARE = 6;
-const PALETTE = ['#38bdf8', '#34d399', '#fbbf24', '#f472b6', '#a78bfa', '#fb923c'];
+const PALETTE = ['#17674f', '#ad4c2b', '#345d91', '#84577b', '#84601d', '#3c6870'];
 
 // WUP 2025 IDs keep the comparison groups stable across languages and homonyms.
 const PRESETS = {
@@ -30,7 +30,7 @@ function escapeHtml(s) {
 
 function hexToRgba(hex, alpha) {
   const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
-  if (!m) return `rgba(110, 240, 200, ${alpha})`;
+  if (!m) return `rgba(23, 89, 68, ${alpha})`;
   const n = parseInt(m[1], 16);
   const r = (n >> 16) & 255;
   const g = (n >> 8) & 255;
@@ -175,6 +175,7 @@ export class CityCompareController {
       return false;
     }
     list.push({ ...spec, color: this._nextColor() });
+    if(list.length>=2) document.dispatchEvent(new Event('earth:compare'));
     this._afterMutate();
     if (this.isOpen()) this.ensureMonthlyReady();
     return true;
@@ -240,7 +241,8 @@ export class CityCompareController {
     }
     const ptLat = probe.clickLatLon ? probe.clickLatLon[0] : (90 - probe.row * 0.25);
     const ptLon = probe.clickLatLon ? probe.clickLatLon[1] : (-180 + probe.col * 0.25);
-    const demElev = probe.clickLatLon ? engine3d.sampleElevationM(ptLat, ptLon) : NaN;
+    const demElev = 'demElev' in probe ? probe.demElev :
+      probe.clickLatLon ? engine3d.sampleElevationM(ptLat, ptLon) : NaN;
     const elevOverrideM = Number.isFinite(demElev) ? demElev : null;
     const info = comfort.inspectPoint(
       probe.row,
@@ -260,7 +262,7 @@ export class CityCompareController {
       lat: ptLat,
       lon: ptLon,
       elevOverrideM,
-      elevM: elevOverrideM != null ? elevOverrideM : (overlay.sampleElev(ptLat, ptLon) || info.elevM || 0),
+      elevM: elevOverrideM ?? info.elevM ?? 0,
       label: `${latStr}, ${lonStr}`,
       score: Number.isFinite(info.score) ? info.score : 0,
     });
@@ -634,7 +636,7 @@ export class CityCompareController {
 
     // Gazetteer point or arbitrary globe coordinate
     const elevOv = item.kind === 'point'
-      ? (Number.isFinite(item.elevOverrideM) ? item.elevOverrideM : engine3d.sampleElevationM(item.lat, item.lon))
+      ? item.elevOverrideM
       : (item.kind === 'gaz' && Number.isFinite(item.city?.elev_m) ? item.city.elev_m : null);
     const info = comfort.inspectPoint(
       item.row,
@@ -768,6 +770,7 @@ export class CityCompareController {
     const btnExp = this.$('btnCmpExport');
     const btnClr = this.$('btnCmpClear');
     if (btnExp) btnExp.disabled = state.ranksPending || state._gpuFastDragActive || state.compareList.length === 0;
+    this.$('posterCompare').disabled = btnExp.disabled;
     if (btnClr) btnClr.disabled = state.compareList.length === 0;
     const ctxPill = this.$('cmpContextPill');
     this.$('compareDialog').setAttribute('aria-busy', String(state.ranksPending));
@@ -949,7 +952,7 @@ export class CityCompareController {
     if (state.weeklyMode) {
       const wf = clamp((state.currentWeek - 1) / 52 * 11, 0, 11);
       const wx = xAt(wf);
-      ctx.strokeStyle = 'rgba(110, 240, 200, 0.5)';
+      ctx.strokeStyle = '#17594480';
       ctx.lineWidth = 1.5;
       ctx.setLineDash([4, 3]);
       ctx.beginPath();
@@ -961,7 +964,7 @@ export class CityCompareController {
       const sel = new Set(selectedMonthIndices(state.params.start, state.params.end));
       if (sel.size < 12) {
         const colStep = pw / 11;
-        ctx.fillStyle = 'rgba(110, 240, 200, 0.08)';
+        ctx.fillStyle = '#1759441c';
         for (const m of sel) {
           const cx = xAt(m);
           const x0 = Math.max(padL, cx - colStep * 0.45);
@@ -978,20 +981,20 @@ export class CityCompareController {
     ctx.textBaseline = 'middle';
     for (const r of refs) {
       const y = yAt(r);
-      ctx.strokeStyle = r === 75 || r === 90 ? 'rgba(110, 240, 200, 0.22)' : 'rgba(110, 160, 195, 0.14)';
+      ctx.strokeStyle = r === 75 || r === 90 ? '#17594438' : '#475e5524';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(padL, y);
       ctx.lineTo(padL + pw, y);
       ctx.stroke();
-      ctx.fillStyle = r === 75 || r === 90 ? '#8adac4' : '#7f9cb0';
+      ctx.fillStyle = r === 75 || r === 90 ? '#175944' : '#52615a';
       ctx.fillText(String(r), padL - 6, y);
     }
 
     // Hover crosshair
     if (this._hoverMonthIdx >= 0 && this._hoverMonthIdx < 12) {
       const hx = xAt(this._hoverMonthIdx);
-      ctx.strokeStyle = 'rgba(230, 245, 255, 0.35)';
+      ctx.strokeStyle = '#475e5559';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(hx, padT);
@@ -1003,7 +1006,7 @@ export class CityCompareController {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     for (let m = 0; m < 12; m++) {
-      ctx.fillStyle = m === this._hoverMonthIdx ? '#eef6fc' : '#8da9be';
+      ctx.fillStyle = m === this._hoverMonthIdx ? '#212d29' : '#52615a';
       ctx.fillText(pw<385?String(m+1):I18N.monthShort(m+1), xAt(m), padT + ph + 7);
     }
 
@@ -1048,7 +1051,7 @@ export class CityCompareController {
         ctx.fill();
         if (isHov) {
           ctx.lineWidth = 1.5;
-          ctx.strokeStyle = '#04121e';
+          ctx.strokeStyle = '#fffef9';
           ctx.stroke();
         }
       }
@@ -1115,7 +1118,7 @@ export class CityCompareController {
         else ctx.lineTo(x, y);
       }
       ctx.closePath();
-      ctx.strokeStyle = frac === 1.0 ? 'rgba(110, 175, 210, 0.32)' : 'rgba(110, 175, 210, 0.16)';
+      ctx.strokeStyle = frac === 1.0 ? '#475e5552' : '#475e5529';
       ctx.lineWidth = 1;
       ctx.stroke();
     }
@@ -1130,7 +1133,7 @@ export class CityCompareController {
       ctx.beginPath();
       ctx.moveTo(cx, cy);
       ctx.lineTo(cx + cosA * rad, cy + sinA * rad);
-      ctx.strokeStyle = 'rgba(110, 175, 210, 0.18)';
+      ctx.strokeStyle = '#475e552e';
       ctx.lineWidth = 1;
       ctx.stroke();
 
@@ -1138,7 +1141,7 @@ export class CityCompareController {
       const ly = cy + sinA * (rad + 12);
       const maxLblW = Math.max(46, Math.abs(cosA) < 0.18 ? W * 0.45 : (cosA > 0 ? W - lx - 6 : lx - 6));
       ctx.textAlign = Math.abs(cosA) < 0.18 ? 'center' : cosA > 0 ? 'left' : 'right';
-      ctx.fillStyle = '#b9d4e7';
+      ctx.fillStyle = '#364740';
       ctx.fillText(axes[i], lx, ly, maxLblW);
     }
 
@@ -1197,9 +1200,9 @@ export class CityCompareController {
     // Comfort band
     const xLo = xOfC(state.params.loC);
     const xHi = xOfC(state.params.hiC);
-    ctx.fillStyle = 'rgba(110, 240, 200, 0.13)';
+    ctx.fillStyle = '#17594421';
     ctx.fillRect(xLo, padT, Math.max(2, xHi - xLo), ph);
-    ctx.strokeStyle = 'rgba(110, 240, 200, 0.55)';
+    ctx.strokeStyle = '#1759448c';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(xLo, padT); ctx.lineTo(xLo, padT + ph);
@@ -1207,7 +1210,7 @@ export class CityCompareController {
     ctx.stroke();
 
     // Baseline
-    ctx.strokeStyle = 'rgba(110, 160, 195, 0.25)';
+    ctx.strokeStyle = '#475e5540';
     ctx.beginPath();
     ctx.moveTo(padL, padT + ph);
     ctx.lineTo(padL + pw, padT + ph);
@@ -1267,7 +1270,7 @@ export class CityCompareController {
     const isF = state.params.unit === 'F';
     const ticks = anyExtremeCold ? [-45, -30, -15, 0, 15, 30, 45] : [-20, -10, 0, 10, 20, 30, 40];
     ctx.font = '10px "Segoe UI", sans-serif';
-    ctx.fillStyle = '#8fa9bd';
+    ctx.fillStyle = '#52615a';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     for (const deg of ticks) {
@@ -1290,9 +1293,9 @@ export class CityCompareController {
         <div class="cmp-tbar-head">
           <span class="cmp-tbar-name"><i class="cmp-dot" style="background:${pr.color}"></i><b>${escapeHtml(pr.shortName)}</b></span>
           <span class="cmp-tbar-nums">
-            <span style="color:#7ab7eb">${this.t('cmp.cold')} ${cold}%</span> ·
-            <span style="color:#6ef0c8">${this.t('cmp.comf')} ${comf}%</span> ·
-            <span style="color:#f08f73">${this.t('cmp.hot')} ${hot}%</span>
+            <span style="color:#335f78">${this.t('cmp.cold')} ${cold}%</span> ·
+            <span style="color:#175944">${this.t('cmp.comf')} ${comf}%</span> ·
+            <span style="color:#a34a29">${this.t('cmp.hot')} ${hot}%</span>
           </span>
         </div>
         <div class="cmp-tbar-track">
@@ -1575,13 +1578,13 @@ export class CityCompareController {
       const added = this.hasKey(it.key);
       const col = added ? this.getColorForKey(it.key) : '';
       const scStr = Number.isFinite(it.score) ? it.score.toFixed(1) : '—';
-      const scCss = Number.isFinite(it.score) ? textCol(it.score) : '#9bb4c7';
+      const scCss = Number.isFinite(it.score) ? textCol(it.score) : '#52615a';
       const actCls = idx === this._dropActiveIdx ? ' active' : '';
       return `<button type="button" class="cmp-drop-row${added ? ' added' : ''}${actCls}" data-drop-idx="${idx}">
         <span class="cmp-drop-name"><b>${escapeHtml(it.name)}</b><small>${escapeHtml(it.country)}</small></span>
         <span class="cmp-drop-right">
           <span style="color:${scCss}">${scStr}</span>
-          <span class="cmp-drop-act" style="${col ? `background:${col};color:#04121e;border-color:${col}` : ''}">${added ? '✓' : '+'}</span>
+          <span class="cmp-drop-act" style="${col ? `background:${col};color:#fffef9;border-color:${col}` : ''}">${added ? '✓' : '+'}</span>
         </span>
       </button>`;
     }).join('');

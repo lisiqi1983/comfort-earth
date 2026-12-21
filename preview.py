@@ -34,15 +34,19 @@ class Preview(http.server.BaseHTTPRequestHandler):
         if ".." in path or "\\" in path or ":" in path or "\x00" in path:
             return self.send_error(404)
         data = path.startswith("data/")
-        file = (APP / path).resolve()
+        generated = path.startswith(("zh/","en/","pages/")) or path in {"robots.txt","sitemap.xml"}
+        if generated and path.endswith("/"):
+            path += "index.html"
+        file = ((APP / "site" if generated else APP) / path).resolve()
         if not file.is_relative_to(APP):
             return self.send_error(404)
         if data and path.startswith("data/gridfurl/") and file.suffix == ".gfz":
             return serve_grid(self,file)
         use_gzip = "gzip" in self.headers.get("Accept-Encoding", "") and file.suffix in {
             ".html",".json",".css",".js",".mjs",".wasm",".svg"}
-        vendor = path.startswith("vendor/gridfurl/0.1.0/")
+        vendor = path.startswith(("vendor/gridfurl/0.1.0/","vendor/qrcode-generator/2.0.4/"))
         if file.is_file() and (
+            (generated and file.suffix in {".html",".js",".css",".svg",".png",".webp",".jpg",".xml",".txt",".json"}) or
             (data and (file.suffix in {".png",".webp",".json",".jpg"} or path.endswith((".bin.gz",".json.gz")))) or
             (not data and (path in ROOT_FILES or path.startswith(("src/","grid/","locales/")) or vendor)
              and (file.suffix in {".css",".js",".mjs",".wasm",".svg",".html",".json"} or

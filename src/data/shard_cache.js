@@ -281,11 +281,15 @@ async function gridBuffer(url) {
   return {...entry, module, invalidate: () => invalidateGrid(url)};
 }
 
-async function decodeGrid(url, spec, projection) {
+async function decodeGrid(url, spec, projectionJob) {
   // A previously interrupted write may have valid magic and a broken tile.
   // Discard the cached copy and give the network exactly one clean attempt.
   for (let attempt=0;attempt<2;attempt++) {
-    const {module,buffer,source,invalidate} = await gridBuffer(url);
+    // Annual startup can compile its projection while the grid is in flight.
+    // Only the resolved options (never a promise) go to the decoder worker.
+    const [{module,buffer,source,invalidate}, projection] = await Promise.all([
+      gridBuffer(url), projectionJob,
+    ]);
     try {
       let answer;
       try {

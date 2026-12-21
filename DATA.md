@@ -43,6 +43,8 @@ The application uses the same place IDs in the globe, search results, rankings,
 comparisons and exports. The database supplies Simplified Chinese labels, alias
 keys, optional Latin display names and a small search-only character map.
 Traditional Chinese and eight other locale dictionaries are requested on demand.
+The optional `search_aliases` dictionary maps positive IDs to lists of lookup
+terms. The grouping code includes [reviewed geographic corrections](SOURCES.md#reviewed-place-labels-in-13).
 The original centre name is retained for research. Names missing a local version
 fall back to a readable Latin or source name. Some smaller places use editorial
 transliterations or a label for the surrounding area.

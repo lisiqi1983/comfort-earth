@@ -3,13 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light">
   <title>全球体感舒适度 3D 地形地球 · 体感 · 旅游 · 宜居</title>
   <link rel="canonical" href="https://comfortearth.org/">
-  <meta name="description" content="Explore outdoor thermal comfort across 12,140 urban centres. Compare cities, seasons and your own comfort range on a 3D globe.">
+  <meta name="description" content="在全球 12,140 座城市中寻找适合你的气候。按月份、体感温区和旅行偏好比较城市，查看 2006–2025 年室外体感舒适度。">
+  <meta property="og:title" content="Comfort Earth · 哪座城市的气候更适合你？">
+  <meta property="og:description" content="比较全球 12,140 座城市，按你的舒适温区和出行月份重新排名。">
+  <meta property="og:image" content="https://comfortearth.org/pages/zh-index.jpg">
+  <meta property="og:url" content="https://comfortearth.org/">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="icon.svg">
   <link rel="stylesheet" href="styles.css">
-  <meta name="theme-color" content="#07121e">
+  <meta name="theme-color" content="#f8f6ef">
   <link rel="stylesheet" href="explorer.css">
 </head>
 <body>
@@ -356,17 +362,18 @@
             <button type="button" data-view="cities" class="on" data-i18n="view.cities">🏙️ 城市榜</button>
             <button type="button" data-view="countries" data-i18n="view.countries">🌍 国家榜</button>
           </div>
+          <button id="shareBoard" type="button" data-icon="link"></button>
           <button id="filterRanks" aria-expanded="false"><span data-icon="filter"></span><span data-ui="filters"></span></button><button type="button" class="mini-btn sort-btn" id="btnSortDir" data-i18n="btn.sortDesc" data-i18n-title="btn.sortTitle">↓ 高→低</button>
           <button type="button" class="mini-btn vp-btn" id="btnViewportOnly" data-i18n="btn.viewport" data-i18n-title="btn.viewportTitle">📍 当前视窗</button>
         </div>
         <div class="geo-row">
-          <select id="selGeoRegion" data-i18n-aria="aria.geoRegion" aria-label="大洲/地区"></select>
-          <select id="selGeoCountry" data-i18n-aria="aria.geoCountry" aria-label="国家/地区"></select>
+          <label><span id="scopeLabel"></span><select id="selScope" aria-label="人口"></select></label>
+          <label><span id="regionLabel"></span><select id="selGeoRegion" data-i18n-aria="aria.geoRegion" aria-label="大洲与分区"></select></label>
+          <label><span id="countryLabel"></span><select id="selGeoCountry" data-i18n-aria="aria.geoCountry" aria-label="国家或地区"></select></label>
         </div>
         <div class="search-row">
           <input type="search" id="citySearch" data-i18n-placeholder="search.placeholder" data-i18n-aria="search.placeholder" placeholder="搜索城市、英文名或国家…" autocomplete="off">
-          <select id="selScope" data-i18n-aria="aria.scope" aria-label="城市量级">
-          </select>
+          <button id="resetFilters" class="mini-btn" data-i18n="btn.reset">重置</button>
         </div>
         <div class="seg" id="cityRuleSwitch" style="width:100%">
           <button data-rule="top30" data-i18n="rule.top30" data-i18n-title="rule.top30Title">前 30% 人口</button>
@@ -450,7 +457,7 @@
         <span class="hud-leg-title" id="legendLabel">舒适度评分</span>
         <div class="hud-ramp-wrap">
           <div class="ramp"></div>
-          <div class="legend-ticks"><span>0</span><span>50</span><span>75</span><span>90</span><span>100</span></div>
+          <div class="legend-ticks"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
         </div>
       </div>
     </div>
@@ -477,7 +484,8 @@
       <span id="dnaEnvStat">—</span>
     </div>
     <canvas id="dnaMonthly" class="dna-canvas" width="316" height="50"></canvas>
-    <div class="dna-actions"><button id="shareCity" data-icon="link"></button>
+    <div class="dna-actions"><button id="posterCity" class="poster-action"></button>
+      <button id="shareCity" data-icon="link"></button>
       <span id="dnaCompareText" data-i18n="dna.comparePrompt">点击地球任意陆地查看气候体检</span>
       <button class="mini-btn" id="btnPinCompare" data-i18n="cmp.addBtn">📌 加入对比</button>
     </div>
@@ -536,6 +544,8 @@
   </div>
   <div id="methodDialogBody" data-i18n-html="dialog.body"></div>
   <nav class="site-links">
+    <a href="/zh/" lang="zh-Hans">城市气候指南</a>
+    <a href="/en/" lang="en">City guides</a>
     <a href="credits.html" target="_blank" rel="noopener" data-i18n="site.credits">数据来源与隐私</a>
     <a href="https://github.com/lisiqi1983/comfort-earth" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
   </nav>
@@ -556,6 +566,7 @@
         <button type="button" data-mode="travel" data-i18n="mode.travel">🧳 旅游</button>
         <button type="button" data-mode="livable" data-i18n="mode.livable">🏡 宜居</button>
       </div>
+      <button type="button" class="mini-btn poster-action" id="posterCompare"></button>
       <button type="button" class="mini-btn" id="btnCmpExport" data-i18n="btn.export">导出对比</button>
       <button type="button" class="mini-btn" id="btnCmpClear" data-i18n="cmp.clear">清空</button>
       <button type="button" class="mini-btn" id="btnCmpClose" data-i18n="btn.close">关闭</button>

@@ -1,8 +1,8 @@
 """Local-only nginx syslog consumer and offline HTML report for Comfort Earth."""
 from datetime import datetime, timedelta, timezone
+from contextlib import closing
 from pathlib import Path
 import collections
-import hashlib
 import hmac
 import html
 import json
@@ -20,10 +20,44 @@ SOCK = Path('/run/comfortearth/access.sock')
 TZ = timezone(timedelta(hours=8))
 BOTS = re.compile(r'bot\b|crawler|spider|slurp|Headless|curl/|wget|python|monitor|facebookexternalhit|lighthouse|Go-http-client|preview|scan|scrapy|^-$', re.I)
 MOBILE = re.compile(r'android|mobile|ipad|iphone|ipod', re.I)
-EVENTS = {'grid', 'viewer', 'research', 'xlsx', 'ready'}
+DOWNLOADS = ('grid', 'xlsx', 'research', 'viewer')
+PROMOTION = ('landing', 'explore', 'ready', 'city', 'compare', 'adjust', 'copy', 'poster', 'share')
+EVENTS = set(PROMOTION + DOWNLOADS)
+CHANNELS = {
+    'wechat':'微信', 'xhs':'小红书', 'zhihu':'知乎', 'reddit':'Reddit',
+    'hn':'Hacker News', 'v2ex':'V2EX', 'youtube':'YouTube', 'douyin':'抖音',
+    'bilibili':'哔哩哔哩', 'github':'GitHub', 'search':'搜索', 'media':'媒体',
+    'weibo':'微博', 'x':'X', 'newsletter':'邮件通讯', 'direct':'直接或未标记',
+}
 LANGS = set('zh-Hans zh-Hant en es ar de fr ja ko pt ru'.split())
+
 def now():
     return datetime.now(TZ)
+
+def read_packet(packet):
+    fields = json.loads(packet.split(b'ce: ',1)[1].decode('utf-8', 'replace'))
+    if not isinstance(fields, list) or not all(isinstance(v, str) for v in fields[3:]):
+        raise ValueError('Invalid request categories')
+    if len(fields) == 7:  # Older nginx configuration, before channel counts.
+        fields.append('-')
+    code, size, duration, kind, addr, ref, ua, channel = fields
+    return int(code), int(size), kind, addr, ref, ua, channel
+
+def record_event(changes, kind, channel):
+    if channel != '-' and channel not in CHANNELS:
+        return
+    if kind.startswith('ready-') and kind[6:] in LANGS:
+        changes['lang',kind[6:]] += 1
+        kind = 'ready'
+    if kind not in EVENTS:
+        return
+    changes['all',kind] += 1
+    if channel in CHANNELS:
+        changes['channel.' + kind,channel] += 1
+    # Keep the original recent-activity categories only. New interactions
+    # and all source breakdowns go exclusively into daily aggregates.
+    if kind == 'ready' or kind in DOWNLOADS:
+        return kind
 
 def collect():
     db = sqlite3.connect(DB)
@@ -77,8 +111,7 @@ def collect():
         except socket.timeout:
             continue
         try:
-            code, size, duration, kind, addr, ref, ua = json.loads(packet.split(b'ce: ',1)[1].decode('utf-8', 'replace'))
-            code, size = int(code), int(size)
+            code, size, kind, addr, ref, ua, channel = read_packet(packet)
         except (ValueError,IndexError,TypeError):
             changes['all','parse']+=1
             continue
@@ -109,24 +142,26 @@ def collect():
             changes['device',device]+=1
             changes['hour',dt.strftime('%H')]+=1
             changes['ref',ref]+=1
-        elif code==204 and (kind in EVENTS or (kind.startswith('ready-') and kind[6:] in LANGS)):
+        elif code==204:
             ref=''
-            if kind.startswith('ready-'):
-                changes['lang',kind[6:]]+=1
-                kind='ready'
-            changes['all',kind]+=1
+            kind = record_event(changes, kind, channel)
+            if not kind:
+                continue
         else:
             continue
         recent.append((dt.strftime('%F %T'),kind,device,ref))
 
 def report():
-    db=sqlite3.connect('file:'+str(DB)+'?mode=ro',uri=True)
     day=now().date()
     days=[str(day-timedelta(days=i)) for i in range(30)]
-    counts=collections.Counter({(d,k,l):n for d,k,l,n in db.execute("SELECT day,metric,label,n FROM sums WHERE day>=?",(days[-1],))})
+    with closing(sqlite3.connect(DB.resolve().as_uri()+'?mode=ro',uri=True)) as db:
+        counts=collections.Counter({(d,k,l):n for d,k,l,n in db.execute("SELECT day,metric,label,n FROM sums WHERE day>=?",(days[-1],))})
+        recent=db.execute('SELECT * FROM events ORDER BY rowid DESC LIMIT 50').fetchall()
     def total(name,period=1):
         return sum(counts[d,'all',name] for d in days[:period])
-    names={'page':'访问首页','ready':'加载完成','desktop':'电脑','mobile':'手机 / 平板','direct':'直接访问或站内','grid':'GridFurl','research':'研究包','xlsx':'Excel','viewer':'查看器'}
+    names={'page':'访问首页','ready':'地球加载','desktop':'电脑','mobile':'手机 / 平板','direct':'直接访问或站内','grid':'GridFurl','research':'研究包','xlsx':'Excel','viewer':'查看器',
+           'landing':'专题访问','explore':'进入地球','city':'主动选城','compare':'形成对比',
+           'adjust':'调整温区','copy':'复制链接','poster':'保存海报','share':'系统分享'}
     esc=lambda x: html.escape(str(x))
     def row(*v):
         return '<tr>'+''.join('<td>'+esc(x)+'</td>' for x in v)+'</tr>'
@@ -138,6 +173,19 @@ def report():
             if k==metric and d in days[:7]:
                 items[l]+=n
         return tab(label,['近 7 天','次数'],[row(names.get(l,l),f'{n:,}') for l,n in items.most_common(10)])
+    def by_channel(period):
+        rows=[]
+        for channel,label in CHANNELS.items():
+            vals=[sum(counts[d,'channel.'+kind,channel] for d in days[:period])
+                  for kind in PROMOTION + DOWNLOADS]
+            if not any(vals):
+                continue
+            views,clicks,loaded=vals[:3]
+            rate=f'{clicks/views:.1%}' if views else '—'
+            rows.append((loaded, views, row(label,views,clicks,rate,*vals[2:])))
+        head=['渠道','专题访问','入口点击','点击率']+[names[k] for k in PROMOTION[2:] + DOWNLOADS]
+        title='今日' if period==1 else f'近 {period} 天'
+        return tab('渠道明细 · '+title,head,[r[2] for r in sorted(rows,reverse=True)])
     print("""<!doctype html><html lang="zh-Hans"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
     <title>Comfort Earth 访问统计</title><style>
@@ -147,6 +195,8 @@ def report():
     section{background:white;min-width:0;padding:16px;border-radius:15px;border:1px solid #dee7ec;margin:6px 0}strong{display:block;font-size:26px;margin:8px 0}
     section div{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}td{padding:8px 6px;border-bottom:1px solid #eff2f6;text-align:right}td:first-child{text-align:left}tbody tr:hover{background:#ecfaf4}
     i{display:inline-block;height:9px;background:#13ac91;border-radius:5px;min-width:1px}footer{color:#516e7c;font-size:13px;padding:14px 0}
+    details{margin:12px 0}summary{cursor:pointer;color:#0b7968;font-weight:600}
+    table{font-size:14px}tr td:first-child{position:sticky;left:0;background:white}
     </style><b>COMFORT EARTH &nbsp; / &nbsp; 私有报告</b><h1>网站访问概览</h1>""")
     print('<p>comfortearth.org · 北京时间 '+now().strftime('%F %T')+' · 重新运行本地脚本获取最新报告</p><main>')
     for title,key in [('今日访客估算','uv'),('今日浏览量','pv'),('排名已加载','ready'),('数据导出','downloads'),('响应流量','bytes'),('服务端错误','5xx')]:
@@ -158,6 +208,13 @@ def report():
             return f'{total(key,period):,}'
         print(f'<section>{title}<strong>{fig(1)}</strong><small>近 7 天{"逐日合计" if key=="uv" else ""} · {fig(7)}</small></section>')
     print('</main>')
+    print(tab('推广事件',['操作','今日','近 7 天','近 30 天'],
+              [row(names[k],total(k),total(k,7),total(k,30)) for k in PROMOTION]))
+    print('<p>推广事件每页每项最多计一次，导出按操作次数计。专题访问含目录、城市和对比页。入口点击率 = 专题内地球入口点击次数 ÷ 专题访问次数。地球也可直接打开，各列不能串联为同一批访客的转化过程。</p>')
+    print(by_channel(7))
+    for period,title in [(1,'今日'),(30,'近 30 天')]:
+        print('<details><summary>查看'+title+'渠道明细</summary>'+by_channel(period)+'</details>')
+    print('<p>渠道取自链接的固定来源标签，与来源域名分开统计。缺失或无效标签归入“直接或未标记”。旧版客户端事件只计入总数。复制与系统分享以浏览器返回成功为准，海报按触发下载计，均无法确认接收、发布或落盘。</p>')
     peak=max([1]+[counts[d,'all','pv'] for d in days])
     lines=[]
     for d in days:
@@ -169,7 +226,7 @@ def report():
     print(tab('每日趋势 · 最近 30 天',['日期','浏览','访客估算','浏览量','加载完成','请求','爬虫请求','4xx','5xx','MiB'],lines))
     print('<article>',group('来源域名','ref'),group('访问设备','device'),group('界面语言','lang'),'</article>')
     print('<article>',tab('下载操作',['类别','今日','近 7 天','近 30 天'],[row(names[k],total(k),total(k,7),total(k,30)) for k in ['grid','xlsx','research','viewer']]),group('响应状态','status'),group('异常请求类别','errors'),'</article>')
-    print(tab('最近活动',['时间','操作','设备','来源'],[row(t,names.get(k,k),names.get(dev,dev),names.get(ref,ref)) for t,k,dev,ref in db.execute('SELECT * FROM events ORDER BY rowid DESC LIMIT 50')]))
+    print(tab('最近活动',['时间','操作','设备','来源'],[row(t,names.get(k,k),names.get(dev,dev),names.get(ref,ref)) for t,k,dev,ref in recent]))
     print('<footer>按每天不同的密钥对网络地址和浏览器标识做摘要，估算当天访客。共享网络、切换设备和自动访问会造成偏差。浏览量只计成功的首页请求。趋势中的请求量和响应流量含自动访问，已标记的部署测试单独计数。完成加载和导出按浏览器事件统计，下载操作无法证明文件已写入磁盘。支持隐私选项的浏览器可能少报。<br>今日排除测试请求 '+str(sum(n for (d,k,l),n in counts.items() if k=='qa' and d==days[0]))+' · 统计解析异常 '+str(total('parse'))+'</footer></html>')
 
 if __name__=='__main__':

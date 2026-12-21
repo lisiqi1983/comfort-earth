@@ -1,3 +1,4 @@
+import {readFrame,restorePlace} from './bookmark.js';
 import {installExport} from '../export/dialog.js';
 import {rankingProgress} from './progress.js';
 import {ClimateSource,loadProjection} from '../data/climate_source.js';
@@ -151,17 +152,16 @@ export function initEarthApp(deps) {
 
   function getOverlayLayout(W) {
     const {leftPad, rightPad} = viewportInsets();
-    let toolsBox = null;
-    const toolsEl = document.querySelector('.stage-tools');
-    if (toolsEl) {
-      const stEl = $('stage');
-      const tr = toolsEl.getBoundingClientRect();
-      const sr = stEl ? stEl.getBoundingClientRect() : { left: 0, top: 0 };
-      if (tr.width > 0 && tr.height > 0) {
-        toolsBox = [tr.left - sr.left - 4, tr.top - sr.top - 4, tr.right - sr.left + 4, tr.bottom - sr.top + 4];
-      }
+    // Cache the projected control rectangles with the rest of the layout.
+    const stage=$('stage').getBoundingClientRect();
+    const obstacles=[];
+    for(const control of document.querySelectorAll('.stage-tools,.hud-pill,#bookmarks,#modeSwitch,#miniSwitch')){
+      const box=control.getBoundingClientRect();
+      if(!box.width || !box.height || box.bottom<=stage.top || box.top>=stage.bottom)continue;
+      obstacles.push([box.left-stage.left-4,box.top-stage.top-4,
+        box.right-stage.left+4,box.bottom-stage.top+4]);
     }
-    return { leftPad, rightPad, toolsBox };
+    return {leftPad,rightPad,obstacles};
   }
 
   const engine3d = new GlobeEngine3D($('stage'), $('stars'), $('glCanvas'), {
@@ -171,7 +171,7 @@ export function initEarthApp(deps) {
       if (cam.dist < .18 && !engine3d.camera.isMoving()) loadDetailVectors();
       overlay.draw();
       state.lastTileCount = tileCount;
-      if (state.viewportOnly && cam && !$('exportDialog').open) {
+      if (state.viewportOnly && !state.sharedFrame && cam && !$('exportDialog').open) {
         const {leftPad,rightPad} = viewportInsets();
         const key = [cam.lat,cam.lon,cam.dist,cam.pitch,engine3d.heading,
           engine3d.W,engine3d.H,leftPad,rightPad].join('|');
@@ -589,7 +589,7 @@ export function initEarthApp(deps) {
   }
 
   const WEEK_FRAME_MS = { 0.5: 160, 1: 80, 2: 42 };
-  const SEASON_COLORS = { winter: '#60a5fa', spring: '#34d399', summer: '#fbbf24', autumn: '#fb923c' };
+  const SEASON_COLORS = { winter: '#396080', spring: '#287353', summer: '#97691f', autumn: '#a34a29' };
 
   function updateSeasonClock(w) {
     const el = $('seasonClock');
@@ -630,7 +630,8 @@ export function initEarthApp(deps) {
     state.ranksPending = pending;
     if (pending && cityCompare?.isOpen() && !state.animPlaying) cityCompare.renderModal();
     updateExportState();
-    $('btnCmpExport').disabled = pending || state._gpuFastDragActive || !state.compareList.length;
+    $('posterCity').disabled = $('shareCity').disabled = pending || state._gpuFastDragActive;
+    $('posterCompare').disabled = $('btnCmpExport').disabled = pending || state._gpuFastDragActive || !state.compareList.length;
   }
   function watchLoading(seq) {
     const waiting = $('waiting');
@@ -730,13 +731,16 @@ export function initEarthApp(deps) {
     regEl.value = state.geoRegion;
 
     // Build countries available in current catalog scale matching geoRegion
-    const sub = activeCatalogSubset();
+    // Keep zero-match countries selectable. A stricter population cutoff must
+    // never silently broaden a country-specific ranking to the entire globe.
+    const sub = state.catalogCities;
+    const eligible = new Set(activeCatalogSubset());
     const counts = new Map();
     const sampleByIso = new Map();
     for (let i = 0; i < sub.length; i++) {
       const c = sub[i];
       if (!geo.matchesGeoFilter(c.iso3, state.geoRegion)) continue;
-      counts.set(c.iso3, (counts.get(c.iso3) || 0) + 1);
+      counts.set(c.iso3, (counts.get(c.iso3) || 0) + Number(eligible.has(c)));
       if (!sampleByIso.has(c.iso3)) sampleByIso.set(c.iso3, c);
     }
     const isoRows = [...counts.entries()].map(([iso3, cnt]) => ({
@@ -887,6 +891,13 @@ export function initEarthApp(deps) {
 
     // Read layout once per pass, not once per projected city.
     const insets = state.viewportOnly ? viewportInsets() : null;
+    const shared=state.sharedFrame;
+    if(state.viewportOnly) {
+      // A pending animation frame may have moved the camera since the last draw.
+      if(!shared)engine3d.updateCamera();
+      const {lat,lon,dist,pitch,heading,W,H}=engine3d.camera;
+      state.rankedFrame = shared?.frame ?? [lat,lon,dist,pitch,heading,W,H,insets.leftPad,insets.rightPad];
+    }
     const geoAndVp = [];
     for (let i = 0; i < state.ranked.length; i++) {
       const item = state.ranked[i];
@@ -894,7 +905,8 @@ export function initEarthApp(deps) {
       const c = item.city;
       if (state.geoRegion !== 'all' && geo && !geo.matchesGeoFilter(c.iso3, state.geoRegion)) continue;
       if (state.geoCountry !== 'all' && c.iso3 !== state.geoCountry) continue;
-      if (state.viewportOnly && !engine3d.isLatLonInViewport(c.lat, c.lon, 8, insets)) continue;
+      if (state.viewportOnly && !engine3d.isLatLonInViewport(c.lat,c.lon,8,
+        shared?.insets ?? insets, shared?.camera)) continue;
       geoAndVp.push(item);
     }
 
@@ -1072,7 +1084,7 @@ export function initEarthApp(deps) {
           const c = m.city;
           const isSel = state.probe?.gazCity && state.probe.gazCity === c;
           const hasSc = Number.isFinite(m.score);
-          const colCss = hasSc ? textColFn(m.score) : '#9bb4c7';
+          const colCss = hasSc ? textColFn(m.score) : '#52615a';
           const cName = I18N.cityName(c);
           const coName = I18N.countryName(c);
           const elev = Math.round(cityElevM(c));
@@ -1196,7 +1208,7 @@ export function initEarthApp(deps) {
       : (Number.isFinite(zoneObj?.elevM) ? zoneObj.elevM
         : (Number.isFinite(cityEntry?.diag?.elevM) ? cityEntry.diag.elevM
           : (Number.isFinite(gazCity?.elev_m) ? gazCity.elev_m
-            : ((clickLatLon && !cityEntry && !gazCity) ? engine3d.sampleElevationM(clickLatLon[0], clickLatLon[1]) : NaN))));
+            : NaN)));
     const demElev = Number.isFinite(rawDem) ? rawDem : NaN;
     if (state.probe && clickLatLon && !cityEntry && !gazCity && Number.isFinite(demElev)) {
       state.probe.demElev = demElev;
@@ -1215,7 +1227,7 @@ export function initEarthApp(deps) {
 
     const ptLat = clickLatLon ? clickLatLon[0] : info.lat;
     const ptLon = clickLatLon ? clickLatLon[1] : info.lon;
-    const dispElevM = Math.round(Number.isFinite(demElev) ? demElev : (clickLatLon ? overlay.sampleElev(ptLat, ptLon) : info.elevM));
+    const dispElevM = Math.round(Number.isFinite(demElev) ? demElev : info.elevM);
 
     const latStr = `${Math.abs(ptLat).toFixed(2)}°${ptLat < 0 ? 'S' : 'N'}`;
     const lonStr = `${Math.abs(ptLon).toFixed(2)}°${ptLon < 0 ? 'W' : 'E'}`;
@@ -1248,7 +1260,7 @@ export function initEarthApp(deps) {
     const hasDisp = Number.isFinite(dispScore);
     const dispStr = hasDisp ? dispScore.toFixed(2) : '—';
     const textColFn = scoreToTextCss || scoreToCss;
-    const colCss = hasDisp ? textColFn(dispScore) : '#9bb4c7';
+    const colCss = hasDisp ? textColFn(dispScore) : '#52615a';
     const pmVal = cityEntry && Number.isFinite(cityEntry.diag.pm25) ? cityEntry.diag.pm25 : info.pm25;
     const pmStr = Number.isFinite(pmVal) ? `${pmVal.toFixed(1)}` : '—';
 
@@ -1256,8 +1268,8 @@ export function initEarthApp(deps) {
       $('dnaKpis').innerHTML = `
         <div class="dna-kpi"><b style="color:${colCss}">${dispStr}</b><small>${t('dna.kpi.thermal')}</small></div>
         <div class="dna-kpi"><b>${hasDisp ? info.comfPct.toFixed(1) + '%' : '—'}</b><small>${t('dna.kpi.comfPct')}</small></div>
-        <div class="dna-kpi"><b style="color:#85bce8">${hasDisp ? info.coldLoss.toFixed(1) : '—'}</b><small>${t('dna.kpi.coldLoss')}</small></div>
-        <div class="dna-kpi"><b style="color:#f08f73">${hasDisp ? info.heatLoss.toFixed(1) : '—'}</b><small>${t('dna.kpi.heatLoss')}</small></div>
+        <div class="dna-kpi"><b style="color:#335f78">${hasDisp ? info.coldLoss.toFixed(1) : '—'}</b><small>${t('dna.kpi.coldLoss')}</small></div>
+        <div class="dna-kpi"><b style="color:#a34a29">${hasDisp ? info.heatLoss.toFixed(1) : '—'}</b><small>${t('dna.kpi.heatLoss')}</small></div>
       `;
       $('dnaLossWrap').hidden = true;
     } else if (p.mode === 'travel') {
@@ -1274,7 +1286,7 @@ export function initEarthApp(deps) {
         <div class="dna-kpi"><b style="color:${colCss}">${dispStr}</b><small>${t('dna.kpi.travel')}</small></div>
         <div class="dna-kpi"><b>${info.outdoorO.toFixed(1)}</b><small>${t('dna.kpi.outdoorO')}</small></div>
         ${metric3}
-        <div class="dna-kpi"><b style="color:#b7a5ff">×${fPow.toFixed(3)}</b><small>${t('dna.kpi.altF', { exp: p.altExp })}</small></div>
+        <div class="dna-kpi"><b style="color:#744b66">×${fPow.toFixed(3)}</b><small>${t('dna.kpi.altF', { exp: p.altExp })}</small></div>
       `;
     } else {
       const zAltF = zoneObj?.detail?.altFactor ?? info.altFactor;
@@ -1286,8 +1298,8 @@ export function initEarthApp(deps) {
       $('dnaKpis').innerHTML = `
         <div class="dna-kpi"><b style="color:${colCss}">${dispStr}</b><small>${t('dna.kpi.livable')}</small></div>
         <div class="dna-kpi"><b>${aStr}</b><small>${t('dna.kpi.airPm', { pm: pmStr })}</small></div>
-        <div class="dna-kpi"><b style="color:#f8d692">${t('dna.kpi.hotUnit', { v: hn.toFixed(1) })}</b><small>${t('dna.kpi.hotNights')}</small></div>
-        <div class="dna-kpi"><b style="color:#b7a5ff">×${fPow.toFixed(3)}</b><small>${t('dna.kpi.altF', { exp: p.altExp })}</small></div>
+        <div class="dna-kpi"><b style="color:#845221">${t('dna.kpi.hotUnit', { v: hn.toFixed(1) })}</b><small>${t('dna.kpi.hotNights')}</small></div>
+        <div class="dna-kpi"><b style="color:#744b66">×${fPow.toFixed(3)}</b><small>${t('dna.kpi.altF', { exp: p.altExp })}</small></div>
       `;
     }
 
@@ -1355,7 +1367,7 @@ export function initEarthApp(deps) {
       if (state.probe === probe) {
         const cv=$('dnaMonthly');
         const {ctx,W,H}=setupDnaCanvas(cv,316,68);
-        ctx.fillStyle='#c9dbe7';ctx.textAlign='center';ctx.font='12px system-ui';
+        ctx.fillStyle='#364740';ctx.textAlign='center';ctx.font='12px system-ui';
         ctx.fillText(t('dna.monthlyFailed'),W/2,H/2,W-12);
         cv.dataset.failed='yes';
       }
@@ -1388,9 +1400,9 @@ export function initEarthApp(deps) {
 
     const xL = ((state.params.loC - minC) / spanC) * W;
     const xR = ((state.params.hiC - minC) / spanC) * W;
-    ctx.fillStyle = 'rgba(110, 240, 200, 0.16)';
+    ctx.fillStyle = '#17594429';
     ctx.fillRect(xL, 0, Math.max(2, xR - xL), H - 14);
-    ctx.strokeStyle = 'rgba(110, 240, 200, 0.6)';
+    ctx.strokeStyle = '#17594499';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(xL, 0); ctx.lineTo(xL, H - 14);
@@ -1405,12 +1417,12 @@ export function initEarthApp(deps) {
       const leftC = minC + b*widthC;
       const edge = temp=>clamp((temp-leftC)/widthC,0,1)*width;
       const lower = edge(state.params.loC), upper = edge(state.params.hiC);
-      ctx.fillStyle='#6ca8db'; ctx.fillRect(x,H-14-bh,lower,bh);
-      ctx.fillStyle='#58ebb8'; ctx.fillRect(x+lower,H-14-bh,upper-lower,bh);
-      ctx.fillStyle='#eb8b6c'; ctx.fillRect(x+upper,H-14-bh,width-upper,bh);
+      ctx.fillStyle='#52615a'; ctx.fillRect(x,H-14-bh,lower,bh);
+      ctx.fillStyle='#175944'; ctx.fillRect(x+lower,H-14-bh,upper-lower,bh);
+      ctx.fillStyle='#a34a29'; ctx.fillRect(x+upper,H-14-bh,width-upper,bh);
     }
 
-    ctx.fillStyle = '#8fa9bd';
+    ctx.fillStyle = '#52615a';
     ctx.font = '10px "Segoe UI", sans-serif';
     ctx.textAlign = 'center';
     const ticks = minC <= -60 ? [-75, -45, -15, 0, 15, 30, 45] : [-30, -15, 0, 15, 30, 45];
@@ -1440,18 +1452,18 @@ export function initEarthApp(deps) {
         ctx.globalAlpha = sel.has(m) ? 1.0 : 0.35;
         ctx.fillStyle = scoreToCss(sc);
         ctx.fillRect(x, H - 14 - bh, bw, bh);
-        ctx.globalAlpha = sel.has(m) ? 1 : .72;
-        ctx.fillStyle = bh>18 && sc>72 ? '#05171d' : '#f5faff';
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = bh>18 && sel.has(m) && (sc>=95.8 || sc<36) ? '#fff' : '#000';
         ctx.font = 'bold 10px "Segoe UI", sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(String(Math.round(sc)),(m+.5)*colW,H-14-bh+(bh>18?12:-3),bw);
       } else {
         ctx.globalAlpha = 1.0;
-        ctx.fillStyle = 'rgba(110, 175, 210, 0.14)';
+        ctx.fillStyle = '#475e5524';
         ctx.fillRect(x, 6, bw, H - 20);
       }
       ctx.globalAlpha = 1.0;
-      ctx.fillStyle = sel.has(m) ? '#d6ebf7' : '#6c879c';
+      ctx.fillStyle = sel.has(m) ? '#212d29' : '#52615a';
       ctx.font = '10px "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(String(m + 1), m * colW + colW * 0.5, H - 2);
@@ -1462,14 +1474,14 @@ export function initEarthApp(deps) {
       const tw = Math.min(W - 16, ctx.measureText(msg).width + 16);
       const bx = (W - tw) * 0.5;
       const by = (H - 14) * 0.5 - 9;
-      ctx.fillStyle = 'rgba(4, 16, 28, 0.84)';
+      ctx.fillStyle = '#fffef9d6';
       ctx.beginPath();
       ctx.roundRect(bx, by, tw, 18, 9);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(110, 240, 200, 0.32)';
+      ctx.strokeStyle = '#17594452';
       ctx.lineWidth = 1;
       ctx.stroke();
-      ctx.fillStyle = '#9ee9d8';
+      ctx.fillStyle = '#175944';
       ctx.textAlign = 'center';
       ctx.fillText(msg, W * 0.5, by + 12.5);
     }
@@ -1623,7 +1635,7 @@ export function initEarthApp(deps) {
     const elev = Math.round(Number.isFinite(elevOverride) ? elevOverride : cityElevM(c));
     const scStr = Number.isFinite(sc) ? sc.toFixed(2) : '—';
     const textColFn = scoreToTextCss || scoreToCss;
-    const colCss = Number.isFinite(sc) ? textColFn(sc) : '#9bb4c7';
+    const colCss = Number.isFinite(sc) ? textColFn(sc) : '#52615a';
     tip.hidden = false;
     tip.innerHTML = t('hover.cityFmt', {
       name: escapeHtml(name),
@@ -1645,7 +1657,7 @@ export function initEarthApp(deps) {
       } else {
         const textColFn = scoreToTextCss || scoreToCss;
         const scOk = Number.isFinite(cp.score);
-        const colCss = scOk ? textColFn(cp.score) : '#9bb4c7';
+        const colCss = scOk ? textColFn(cp.score) : '#52615a';
         const elev = Math.round(Number.isFinite(cp.elevM) ? cp.elevM : overlay.sampleElev(cp.lat, cp.lon));
         tip.hidden = false;
         tip.innerHTML = `${escapeHtml(cp.label || '')} · ${t('hover.elev', { elev })} <b style="color:${colCss}">${scOk ? cp.score.toFixed(2) : '—'}</b>`;
@@ -1668,7 +1680,7 @@ export function initEarthApp(deps) {
       const z = hitZh.entry.scoredZones.find((q) => q.zi === hitZh.zi);
       if (z) {
         const textColFn = scoreToTextCss || scoreToCss;
-        const colCss = Number.isFinite(z.score) ? textColFn(z.score) : '#9bb4c7';
+        const colCss = Number.isFinite(z.score) ? textColFn(z.score) : '#52615a';
         tip.hidden = false;
         tip.innerHTML = `${escapeHtml(I18N.cityName(hitZh.entry.city))} · ${z.popPct.toFixed(1)}% <b style="color:${colCss}">${z.score.toFixed(2)}</b>`;
         positionHoverTip(tip, x, y);
@@ -1707,7 +1719,7 @@ export function initEarthApp(deps) {
       : state._gpuFastDragActive ? scoreLatLonFast(lat, lon) : comfort.gridScores[row * 1440 + col];
     const scOk = Number.isFinite(sc);
     const textColFn = scoreToTextCss || scoreToCss;
-    const colCss = scOk ? textColFn(sc) : '#9bb4c7';
+    const colCss = scOk ? textColFn(sc) : '#52615a';
     tip.hidden = false;
     tip.innerHTML = `${Math.abs(lat).toFixed(2)}°${lat < 0 ? 'S' : 'N'}, ${Math.abs(lon).toFixed(2)}°${lon < 0 ? 'W' : 'E'} · ${t('hover.elev', { elev })} <b style="color:${colCss}">${scOk ? sc.toFixed(2) : '—'}</b>`;
     positionHoverTip(tip, x, y);
@@ -2050,7 +2062,7 @@ export function initEarthApp(deps) {
   // Read only supported preferences. Never assign arbitrary URL keys to app state.
   function readBookmark() {
     const args = new URLSearchParams(location.hash.slice(1));
-    if (args.get('v') !== '1') return null;
+    if (args.get('v') !== '1' || location.hash.length>4096) return null;
     const p = state.params;
     const option = (id,k) => Array.from($(id).options).some(o => o.value === args.get(k));
     const validNumber = (k,min,max) => args.has(k) && args.get(k).trim() !== '' && +args.get(k) >= min && +args.get(k) <= max;
@@ -2061,6 +2073,8 @@ export function initEarthApp(deps) {
         duration:'Duration',timing:'Timing',clock:'Clock',altStartM:'AltStart',altExp:'AltExp',slope:'Slope'})) {
       if (option('sel'+id,k)) p[k] = typeof p[k] === 'number' ? +args.get(k) : args.get(k);
     }
+    // Routine is implicit for livability and isn't an option in the travel menu.
+    if(p.mode==='livable' || (p.mode==='thermal' && args.get('timing')==='routine'))p.timing='routine';
     const weights = {cw:[.5,2.5],hw:[.5,2.5],rainWeight:[0,2],airWeight:[0,.4],toughWeight:[0,.5],hotNightWeight:[0,2],dryWeight:[0,2]};
     for (const [k,range] of Object.entries(weights)) if (validNumber(k,...range)) p[k] = +args.get(k);
     const lo = validNumber('loC',6,22.3) ? +args.get('loC') : p.loC;
@@ -2068,7 +2082,15 @@ export function initEarthApp(deps) {
     if (lo < hi) { p.loC=lo; p.hiC=hi; }
     if (option('selScope','scope')) state.scope = $('selScope').value = args.get('scope');
     if (['max','all100','top30'].includes(args.get('rule'))) state.cityRule = args.get('rule');
-    if (args.get('sort')==='asc') state.sortDir = 'asc';
+    state.sortDir = args.get('sort')==='asc' ? 'asc' : 'desc';
+    state.rankView = args.get('view')==='countries' ? 'countries' : 'cities';
+    for(const b of $('rankViewSwitch').children)b.classList.toggle('on',b.dataset.view===state.rankView);
+    state.sharedFrame=readFrame(args);
+    if(state.sharedFrame) {
+      state.viewportOnly=true;
+      $('btnViewportOnly').classList.add('on');
+      engine3d.flyTo(...state.sharedFrame.frame.slice(0,5),1);
+    }
     if (option('selGeoRegion','region')) state.geoRegion = args.get('region');
     populateGeoSelectors();
     if (option('selGeoCountry','country')) state.geoCountry = $('selGeoCountry').value = args.get('country');
@@ -2077,25 +2099,24 @@ export function initEarthApp(deps) {
     $('btnSortDir').classList.toggle('asc', state.sortDir === 'asc');
     $('btnSortDir').textContent = t(state.sortDir === 'asc' ? 'btn.sortAsc' : 'btn.sortDesc');
     clearActivePresets();
+    const [group,key,presets]=p.mode==='thermal'?['thermalPresets','preset',THERMAL_PRESETS]:
+      p.mode==='travel'?['travelPresets','tpreset',TRAVEL_PRESETS]:['livablePresets','lpreset',LIVABLE_PRESETS];
+    for(const button of $(group).children) {
+      const template=presets[button.dataset[key]];
+      const matched=template && Object.entries(template).every(([k,v])=>p[k==='low'?'loC':k==='high'?'hiC':k]===v);
+      button.classList.toggle('on',!!matched && (p.mode==='thermal' ||
+        (p.slope==='steep' && p.cw===1 && p.hw===1 && (p.mode==='livable'||p.timing==='free'))));
+    }
     syncSlidersUI();
     const week = validNumber('week',1,52) ? Math.round(+args.get('week')) : null;
     function restoreLocation() {
-      const id = Number(args.get('id'));
-      const city = state.catalogById.get(id) ||
-        (id < 0 && overlay.gazetteerEntries?.find(e => e.city.id === id)?.city);
-      if (city) {
-        selectGazetteerCity(city,true);
-        const zone = state.selectedCity?.scoredZones.find(z=>String(z.zi)===args.get('zone'));
-        if (zone) selectCityZone(state.selectedCity,zone.zi,true);
-      } else if (validNumber('row',0,720) && validNumber('col',0,1439)) {
-        const row=Math.round(+args.get('row')), col=Math.round(+args.get('col'));
-        const lat=validNumber('lat',-90,90)?+args.get('lat'):90-row/4;
-        const lon=validNumber('lon',-180,180)?+args.get('lon'):col/4-180;
-        state.probe={row,col,cityId:null,entry:null,zoneIdx:null,clickLatLon:[lat,lon]};
-        overlay.setProbe(lat,lon);
-        renderDnaCard(row,col,null,null,null,[lat,lon]);
-        engine3d.flyTo(lat,lon,.22,18,engine3d.heading,780);
+      if(args.get('board')==='1'){
+        document.dispatchEvent(new Event('earth:board'));
+        return;
       }
+      state.restoring=true;
+      try{restorePlace(args,{state,cityCompare,engine3d,overlay},selectGazetteerCity,selectCityZone,renderDnaCard)}
+      finally{state.restoring=false}
     }
     return {week,restoreLocation};
   }
@@ -2558,11 +2579,31 @@ export function initEarthApp(deps) {
         applyCityFilter(true);
       }
     };
+    function releaseExtent() {
+      if(!state.sharedFrame)return;
+      state.sharedFrame=null;
+      state.lastVpCamKey=null;
+      engine3d.requestRender();
+    }
+    for(const event of ['wheel','pointerdown'])$('stage').addEventListener(event, e=>{
+      if(e.target.tagName==='CANVAS' || e.target===$('stage')) releaseExtent();
+    },{passive:true});
+    for(const id of ['toolHome','toolZoomIn','toolZoomOut','toolTiltUp','toolSpin'])$(id).addEventListener('click',releaseExtent);
     $('btnViewportOnly').onclick = () => {
+      state.sharedFrame=null;
       state.viewportOnly = !state.viewportOnly;
       $('btnViewportOnly').classList.toggle('on', state.viewportOnly);
       state.shownLimit = 60;
       applyCityFilter(true);
+    };
+    $('resetFilters').onclick = () => {
+      state.geoRegion=state.geoCountry=state.scope='all';
+      state.search=$('citySearch').value='';
+      state.viewportOnly=false;
+      state.sharedFrame=null;
+      $('btnViewportOnly').classList.remove('on');
+      $('selScope').value='all';
+      $('selScope').onchange();
     };
     $('selGeoRegion').onchange = () => {
       state.geoRegion = $('selGeoRegion').value;
@@ -2772,7 +2813,7 @@ export function initEarthApp(deps) {
     }
     // Start in parallel with the globe and resolve before the first city label.
     const placeNames = I18N.loadPlacePatch(I18N.getLang());
-    const namesTag = verTag + '&names=2';
+    const namesTag = verTag + '&names=3';
 
     bindUI();
     engine3d.resize();
@@ -2823,20 +2864,25 @@ export function initEarthApp(deps) {
       state.terrainStore = terrainStore;
     }
 
-    // Start the final 0.25° field with the base imagery; score the globe only once.
-    const [bmImg, maskImg, demImg, l1Dec] = await Promise.all([
-      loadImage(manifest.files.blue_marble),
+    // Request the scoring inputs together. Coastal corrections and names must
+    // both be available before the first calculation and city labels.
+    const projection = loadProjection();
+    const [l1Dec, maskImg, elevDec, pmDec, rainDec, citiesRes, gazRes, admRes] = await Promise.all([
+      loadGrid(manifest.files.l1_annual + verTag,
+        projection.then(kernel => ({buildIndex:true, keepBlocks:true, kernel}))),
       loadImage(manifest.files.land_mask + verTag),
-      loadImage(manifest.files.base_dem + verTag),
-      loadProjection().then(kernel=>loadGrid(manifest.files.l1_annual + verTag, {buildIndex:true,keepBlocks:true,kernel})),
-      terrainStore ? terrainStore.loadL0().catch((e) => console.warn('DEM L0 skipped:', e)) : Promise.resolve(null),
-      terrainStore ? terrainStore.loadV2Index().catch((e) => console.warn('DEM v2 index skipped:', e)) : Promise.resolve(null),
+      loadGrid(manifest.files.elev + verTag),
+      loadGrid(manifest.files.pm25 + verTag),
+      loadGrid(manifest.files.rain + verTag),
+      shardCache.fetchGunzipJson(manifest.files.cities + namesTag),
+      manifest.files.gazetteer ? shardCache.fetchGunzipJson(manifest.files.gazetteer + namesTag).catch(() => null) : null,
+      manifest.files.admin_labels ? shardCache.fetchGunzipJson(manifest.files.admin_labels + verTag).catch(() => null) : null,
+      manifest.files.land_polys && shardCache.fetchGunzipBuffer(manifest.files.land_polys + verTag)
+        .then(r => engine3d.setLandData(r.buffer)),
+      placeNames,
     ]);
-    const demBaseP = terrainStore ? engine3d.demTiles.preseedBase().catch(() => false) : Promise.resolve(false);
 
-    engine3d.uploadImageTexture(engine3d.texBlueMarble, bmImg);
     engine3d.uploadImageTexture(engine3d.texLandMask, maskImg);
-    engine3d.uploadImageTexture(engine3d.texBaseDem, demImg, engine3d.gl.NEAREST);
 
     const mc = document.createElement('canvas');
     mc.width = 1440; mc.height = 721;
@@ -2845,35 +2891,6 @@ export function initEarthApp(deps) {
     const md = mctx.getImageData(0, 0, 1440, 721).data;
     const land025 = new Uint8Array(1440 * 721);
     for (let i = 0; i < 1440 * 721; i++) land025[i] = md[i * 4] > 4 ? 1 : 0;
-    // Land polygons supply coastal grid corrections to the scoring
-    // engine. Unlike water and city outlines they must load before ranking.
-    const landBaseP = manifest.files.land_polys
-      ? shardCache.fetchGunzipBuffer(manifest.files.land_polys+verTag).then(r=>engine3d.setLandData(r.buffer))
-      : Promise.resolve();
-    const vecBasePromises = [];
-
-    if (manifest.files?.borders) {
-      vecBasePromises.push(
-        shardCache.fetchGunzipBuffer(manifest.files.borders + verTag)
-          .then((res) => {
-            if (res?.buffer && typeof engine3d.setBorderData === 'function') {
-              return engine3d.setBorderData(res.buffer).then(() => {
-                engine3d.requestRender();
-              });
-            }
-          })
-          .catch(() => {})
-      );
-    }
-    const [elevDec, pmDec, rainDec, citiesRes, gazRes, admRes] = await Promise.all([
-      loadGrid(manifest.files.elev + verTag),
-      loadGrid(manifest.files.pm25 + verTag),
-      loadGrid(manifest.files.rain + verTag),
-      shardCache.fetchGunzipJson(manifest.files.cities + namesTag),
-      manifest.files?.gazetteer ? shardCache.fetchGunzipJson(manifest.files.gazetteer + namesTag).catch(() => null) : Promise.resolve(null),
-      manifest.files?.admin_labels ? shardCache.fetchGunzipJson(manifest.files.admin_labels + verTag).catch(() => null) : Promise.resolve(null),
-      placeNames,
-    ]);
 
     if (admRes?.data) {
       overlay.setAdminLabels(admRes.data);
@@ -2887,11 +2904,10 @@ export function initEarthApp(deps) {
 
     comfort.cells = l1Dec.cells;
     const {index} = comfort.cells;
-    await landBaseP;
     state.catalogCities=centres(citiesRes.data,GeoTaxonomy,gazRes?.data||{places:[]},land025,index);
     I18N.indexNames(state.catalogCities,citiesRes.data.han_search);
     comfort.annualCdf=l1Dec.blocks ?
-      new TiledCdf(l1Dec,await loadProjection(),state.catalogCities) : l1Dec.data;
+      new TiledCdf(l1Dec,await projection,state.catalogCities) : l1Dec.data;
     Object.assign(state,cityIndex(state.catalogCities));
 
     for (let i = 0; i < 1440 * 721; i++) {
@@ -2910,8 +2926,8 @@ export function initEarthApp(deps) {
     state.gridStats.decodeMs = l1Dec.decodeMs;
     state.gridStats.cacheSource = l1Dec.source;
 
-    engine3d.ready = true;
-    document.body.dataset.ready = 'true';
+    // The first ranked overlay projects labels before the WebGL render loop.
+    engine3d.updateCamera();
     const bookmark = readBookmark();
     if (bookmark?.week) {
       syncWeekButton();
@@ -2919,8 +2935,37 @@ export function initEarthApp(deps) {
     } else {
       await recomputeAll();
     }
+    engine3d.ready = true;
+    document.body.dataset.ready = 'true';
     if (bookmark && !state.ranksPending) bookmark.restoreLocation();
-    await Promise.all([demBaseP, engine3d.satTiles.baseReadyPromise, ...vecBasePromises]);
+    engine3d.requestRender();
+
+    // The climate texture and land mask already support the first interactive
+    // frame. Let each optional layer replace its fallback as soon as it arrives.
+    const layers = [
+      loadImage(manifest.files.blue_marble)
+        .then(img => engine3d.uploadImageTexture(engine3d.texBlueMarble, img)),
+      loadImage(manifest.files.base_dem + verTag)
+        .then(img => engine3d.uploadImageTexture(engine3d.texBaseDem, img, engine3d.gl.NEAREST)),
+    ];
+    if (manifest.files.borders) {
+      layers.push(shardCache.fetchGunzipBuffer(manifest.files.borders + verTag)
+        .then(r => engine3d.setBorderData(r.buffer)));
+    }
+    if (terrainStore) {
+      layers.push(terrainStore.loadL0().then(pack =>
+        pack?.state !== 'error' && engine3d.demTiles.preseedBase()));
+      if (manifest.files.dem_packs.v2_index) layers.push(terrainStore.loadV2Index().then(Boolean));
+    }
+    const results = await Promise.allSettled(layers);
+    await engine3d.satTiles.baseReadyPromise;
+    overlay.invalidateLayout();
+    engine3d.requestRender();
+    // A separate marker lets snapshot clients wait for the fully drawn base
+    // without making the ranking depend on optional map downloads.
+    await new Promise(requestAnimationFrame);
+    document.body.dataset.visualReady = results.every(r => r.status === 'fulfilled' && r.value !== false)
+      ? 'true' : 'fallback';
 
     shardCache.pruneOldVersions?.(manifest.data_version).catch(() => {});
   }
@@ -2932,6 +2977,12 @@ export function initEarthApp(deps) {
     get cityCompare() { return cityCompare; },
     get terrainStore() { return state.terrainStore || null; },
   };
+  // Two links opened in the same tab may differ only in the fragment. Re-enter
+  // through boot so unspecified settings cannot leak from the previous view.
+  window.addEventListener('hashchange',({oldURL,newURL})=>{
+    const shared=url=>new URLSearchParams(new URL(url).hash.slice(1)).get('v')==='1';
+    if(shared(oldURL)||shared(newURL))location.reload();
+  });
   installExplorer(window.__EARTH_V2__, I18N, BOOKMARKS, selectGazetteerCity);
   boot().catch((err) => {
     console.error(err);

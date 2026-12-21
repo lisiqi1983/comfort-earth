@@ -69,6 +69,7 @@ import { fetchGunzipJson } from '../data/shard_cache.js';
   let requestedLang = '';
   let hanSearch = new Map();
   let duplicateNames = new Set();
+  const homonyms = new Map();
   let catalogue = [];
   let searchBlobCache = new WeakMap();
   const uiDicts = new Map();       // lang -> parsed JSON object
@@ -135,7 +136,7 @@ import { fetchGunzipJson } from '../data/shard_cache.js';
     if (!norm || norm === 'zh-Hans' || norm === 'en') return null;
     if (placePatches.has(norm)) return placePatches.get(norm);
     if (placeLoads.has(norm)) return placeLoads.get(norm);
-    const vTag = placesVersion ? `?v=${placesVersion}&names=2` : '';
+    const vTag = placesVersion ? `?v=${placesVersion}&names=3` : '';
     const url = `${localesPlacesDir}/${norm}.json.gz${vTag}`;
     const p = (async () => {
       try {
@@ -409,7 +410,9 @@ import { fetchGunzipJson } from '../data/shard_cache.js';
     const raw = localCityName(c) ||
       (curLang.startsWith('zh') ? zh : curLang === 'es' ? (c.ses || c.es) : '') ||
       latin || zh;
-    return cleanCityDisplay(raw, curLang);
+    const base=cleanCityDisplay(raw,curLang);
+    const suffix=homonyms.get(c.id);
+    return suffix ? base+' ('+suffix+')' : base;
   }
 
   function provinceName(lbl) {
@@ -448,11 +451,19 @@ import { fetchGunzipJson } from '../data/shard_cache.js';
       for (let i=0; i+1<pairs.length; i+=2) hanSearch.set(pairs[i], pairs[i+1]);
     }
     duplicateNames = new Set();
-    const seen = new Set();
+    homonyms.clear();
+    const seen = new Set(), groups = new Map();
     for (const city of catalogue) {
       const label = cityName(city);
       if (seen.has(label)) duplicateNames.add(label);
       seen.add(label);
+      const key=city.iso3+'|'+label;
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(city);
+    }
+    // Unresolved same-country homonyms need a stable distinction in every locale.
+    for(const group of groups.values())if(group.length>1){
+      for(const c of group)homonyms.set(c.id,c.lat.toFixed(2)+'°, '+c.lon.toFixed(2)+'°');
     }
     searchBlobCache = new WeakMap();
   }
@@ -464,7 +475,7 @@ import { fetchGunzipJson } from '../data/shard_cache.js';
     const co = c.iso3 ? countries[c.iso3] : null;
     const curPatch = localCityName(c);
     blob = [
-      curPatch, c.aliasName, c.szh, c.sen, c.ses, c.zh, c.en, c.es,
+      curPatch, ...(c.aliases || []), c.aliasName, c.szh, c.sen, c.ses, c.zh, c.en, c.es,
       c.iso3, c.country_zh, c.country_en, co?.['zh-Hans'], co?.en, co?.es,
       countryName(c),
     ].filter(Boolean).join('\0').toLowerCase();

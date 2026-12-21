@@ -9,15 +9,15 @@ export const COLS = 1440;
 export const N_CELLS = ROWS * COLS;
 
 export const COLOR_STOPS = [
-  [0,    38,  46, 108],
-  [25,   96,  86, 168],
-  [50,  168, 138, 217],
-  [60,  179, 137, 216],
-  [70,  233, 144, 115],
-  [80,  255, 203, 106],
-  [87.5, 188, 233, 149],
-  [93.5, 68, 221, 165],
-  [100,  78, 242, 250],
+  [0,    103,  56,  63],
+  [25,   150,  79,  67],
+  [50,   196, 124,  80],
+  [60,   220, 163,  95],
+  [70,   232, 199, 129],
+  [80,   230, 223, 167],
+  [87.5, 163, 190, 135],
+  [93.5,  87, 152, 117],
+  [100,   23,  89,  68],
 ];
 
 const DENOM_0 = 0.95 + 0.05 * Math.exp(0.65 * ((0 - 2500) / 1000));
@@ -29,7 +29,7 @@ export function buildColormapLUT() {
   const lut = new Uint8Array(1001 * 3);
   for (let s = 0; s <= 1000; s++) {
     const n = Math.min(100, Math.max(0, s / 10));
-    let r = 78, g = 242, b = 250;
+    let r, g, b;
     for (let i = 1; i < COLOR_STOPS.length; i++) {
       const a = COLOR_STOPS[i - 1], c = COLOR_STOPS[i];
       if (n <= c[0]) {
@@ -54,24 +54,20 @@ export const TEXT_CSS_LUT = new Array(1001);
 
 function srgbLin(c) {
   const s = c / 255;
-  return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
 }
 
+// Keep map swatches and chart fills unaltered. Darken only the ink on
+// ivory labels and panels, preserving the hue of each score.
 for (let i = 0; i <= 1000; i++) {
   const off = i * 3;
-  let r = COLOR_LUT[off];
-  let g = COLOR_LUT[off + 1];
-  let b = COLOR_LUT[off + 2];
+  const r = COLOR_LUT[off];
+  const g = COLOR_LUT[off + 1];
+  const b = COLOR_LUT[off + 2];
   COLOR_CSS_LUT[i] = `rgb(${r},${g},${b})`;
   const lum = 0.2126 * srgbLin(r) + 0.7152 * srgbLin(g) + 0.0722 * srgbLin(b);
-  const targetLum = 0.26;
-  if (lum < targetLum) {
-    const lift = Math.min(1, (targetLum - lum) / Math.max(0.01, targetLum - 0.02));
-    r = Math.round(r + (164 - r) * lift);
-    g = Math.round(g + (176 - g) * lift);
-    b = Math.round(b + (252 - b) * lift);
-  }
-  TEXT_CSS_LUT[i] = `rgb(${r},${g},${b})`;
+  const ink = Math.min(1, Math.sqrt(0.10 / lum));
+  TEXT_CSS_LUT[i] = `rgb(${Math.round(r * ink)},${Math.round(g * ink)},${Math.round(b * ink)})`;
 }
 
 export function scoreToRGB(score) {

@@ -90,3 +90,26 @@ A label is a display aid for a WUP population cluster. Where the source name
 is ambiguous, some labels describe the surrounding area. Labels do not
 define the urban footprint or official administrative boundaries. Keep the
 original centre ID for joins and research.
+
+### Reviewed place labels in 1.3
+
+We checked centre coordinates against Natural Earth and cross-checked place
+names against GeoNames and local references. A polygon mismatch alone may
+reflect a border, coastline or statistical convention. The application changed
+five country groupings after review, retaining source IDs and population cells.
+
+| ID | Name | Grouping change and reference |
+| --- | --- | --- |
+| 3145 | Gangtok | CHN to IND, [District Administration](https://gangtokdistrict.nic.in/) |
+| 1448 | San Andrés | NIC to COL, [Colombian mapping institute](https://expediciones.igac.gov.co/san_andres/) |
+| 7900, 7908 | Abudwak (Cabudwaaq), Galdogob | ETH to SOM, [UN Somalia](https://somalia.un.org/sites/default/files/2026-01/Somalia_HNRP_2026.pdf) |
+| 11995 | Zakiganj | IND to BGD, [Bangladesh government](https://www.eprocure.gov.bd/resources/common/ViewTender.jsp?id=1307928) |
+
+The Haikou search distinguishes [Hainan's capital](https://ggzy.haikou.gov.cn/gonggao/93887)
+from [Haikou Town in Fuqing](https://zygh.fuzhou.gov.cn/zwgk/ghjh/ghgs/ghbggs/202502/P020250213586736426113.pdf#page=11)
+and [Haikou in Kunming](https://lcj.yn.gov.cn/special/2025/0512/6640.html).
+The [Jinghong local government](https://www.jhs.gov.cn/cyjh/jhgk/xzncjj/20141155.html)
+identifies Gasa separately from the city centre. Some Chinese homonyms have
+district or locality qualifiers. Regional descriptions are approximate.
+For four uncertain administrative matches (8657, 11648, 10666, 10312), only a
+broader area is indicated.

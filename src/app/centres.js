@@ -43,7 +43,7 @@ export function centres(doc,geo,gaz,mask,index) {
     if(Math.abs(share-100)>1e-5) throw Error('Invalid city population');
     const nameZh=zh || p?.[6] || '';
     const displayEn=latin[id] || en;
-    const city={id,lat,lon,pop_k,iso3,cap,tier,source:supplements.has(id)?'UC_STATS':'F21',zh:nameZh,szh:nameZh,en,sen:displayEn,es:p?.[8]||displayEn,
+    const city={id,lat,lon,pop_k,iso3,cap,tier,aliases:doc.search_aliases?.[id],source:supplements.has(id)?'UC_STATS':'F21',zh:nameZh,szh:nameZh,en,sen:displayEn,es:p?.[8]||displayEn,
       ses:p?.[8]||displayEn,aliasId:alias,aliasName:p?.[7]||'',elev_m:Math.round(elevation/share),
       continent:meta.continent,subregion:meta.subregion,hasZones:true,zones};
     return city;
@@ -100,7 +100,10 @@ export function findCities(state, i18n, text, limit=12) {
     const exact = names.includes(q) || (city.iso3==='CHN' && (
       (short && names.includes(short)) || (pinyin && names.some(n=>n.replace(/[\s-]/g,'')===pinyin))));
     const syllable = pinyin && pinyin!==q && fold(city.sen || '').replace(/['’-]/g,' ').startsWith(q);
-    const match = syllable ? 3 : exact ? 2 : names.some(n=>n.startsWith(q)) ? 1 : 0;
+    // A localized primary name takes priority over a coincidental raw source name.
+    const primary = [i18n.cityName(city),city.zh,city.sen].filter(Boolean).map(i18n.searchKey);
+    const direct = primary.some(n=>n===q || n===short || (pinyin && n.replace(/[\s-]/g,'')===pinyin));
+    const match = direct ? 4 : syllable ? 3 : exact ? 2 : names.some(n=>n.startsWith(q)) ? 1 : 0;
     results.push({city, rank, match});
   }
   results.sort((a,b)=>b.match-a.match || Number(!!b.rank)-Number(!!a.rank)

@@ -68,11 +68,11 @@ def exercise(browser, base, mobile):
         assert state("s.filtered[0]?.city.zh") == expected, query
     page.fill("#citySearch", "")
     page.select_option("#selGeoCountry", "CHN")
-    assert state("s.scopeCount") == 2110
+    assert state("s.scopeCount") == 2109
     if not mobile:
         assert "#3" in page.inner_text("#dnaSub")
         hit("#btnSortDir")
-        assert "#2108" in page.inner_text("#dnaSub")
+        assert "#2107" in page.inner_text("#dnaSub")
         hit("#btnSortDir")
         hit("#dnaClose")
     panel("map")

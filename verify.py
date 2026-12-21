@@ -43,6 +43,15 @@ def verify():
               for name in zh), "Incomplete Chinese labels")
     for key, value in {8296: "昆明", 8479: "嵩明", 8553: "寻甸", 8839: "弥勒", 8437: "晋宁"}.items():
         check(labels[key] == value, f"Unexpected label for {key}")
+    by_id = {c[0]: c for c in cities}
+    lookup = {g[0]: g for g in gaz}
+    for uid, iso in {3145:"IND", 1448:"COL", 7900:"SOM", 7908:"SOM", 11995:"BGD"}.items():
+        check(by_id[uid][4] == iso, f"Incorrect country for {uid}")
+    for uid, name in {11050:"海口",12105:"海口镇（福建福清）",7967:"景洪（西双版纳）",7974:"嘎洒（景洪）"}.items():
+        check(labels[uid] == name, f"Incorrect label for {uid}")
+    check(all(not c[7] or lookup[c[7]][9] == c[4] for c in cities), "Cross-country alias")
+    chinese = [c[6] for c in cities if c[4] == "CHN"]
+    check(len(set(chinese)) == len(chinese), "Ambiguous Chinese centre names")
     check(len(inventory["han_search"]) % 2 == 0, "Invalid script mapping")
     for lang in "zh-Hant ar de es fr ja ko pt ru".split():
         patch = load(DATA / "locales_places" / (lang + ".json.gz"))

@@ -213,7 +213,7 @@ import { scoreToCss, scoreToTextCss } from '../algo/scoring_spec.js';
       this._rankedEntries = [];
       this.widthCache = new Map();
       this.prevVisibleIds = new Set();
-      this._layout = { leftPad: 340, rightPad: 374, toolsBox: null, valid: false };
+      this._layout = { leftPad: 340, rightPad: 374, obstacles: [], valid: false };
       this._dirtyVersion = 1;
       this._lastDrawSig = '';
     }
@@ -232,7 +232,7 @@ import { scoreToCss, scoreToTextCss } from '../algo/scoring_spec.js';
           H: this.engine.H,
           leftPad: lay?.leftPad ?? (W <= 1120 ? 304 : 340),
           rightPad: lay?.rightPad ?? (W <= 1120 ? 324 : 374),
-          toolsBox: lay?.toolsBox ?? null,
+          obstacles: lay?.obstacles ?? [],
           valid: true,
         };
         return this._layout;
@@ -242,7 +242,7 @@ import { scoreToCss, scoreToTextCss } from '../algo/scoring_spec.js';
         H: this.engine.H,
         leftPad: W <= 1120 ? 304 : 340,
         rightPad: W <= 1120 ? 324 : 374,
-        toolsBox: null,
+        obstacles: [],
         valid: true,
       };
       return this._layout;
@@ -707,10 +707,10 @@ import { scoreToCss, scoreToTextCss } from '../algo/scoring_spec.js';
         ctx.textBaseline = 'middle';
         ctx.lineJoin = 'round';
         ctx.lineWidth = isCountry ? 3 : 2.5;
-        ctx.strokeStyle = isCountry ? 'rgba(3, 10, 18, 0.72)' : 'rgba(3, 10, 18, 0.65)';
+        ctx.strokeStyle = isCountry ? 'rgba(253, 249, 235, 0.82)' : 'rgba(253, 249, 235, 0.72)';
         ctx.fillStyle = isCountry
-          ? 'rgba(218, 236, 250, 0.380)'
-          : 'rgba(186, 224, 245, 0.480)';
+          ? 'rgba(27, 45, 40, 0.86)'
+          : 'rgba(40, 54, 49, 0.82)';
 
         for (let i = 0; i < list.length; i++) {
           const lbl = list[i];
@@ -811,11 +811,7 @@ import { scoreToCss, scoreToTextCss } from '../algo/scoring_spec.js';
       // Pass 1: 4-Tier Quadtree City Pills with strict viewport-scaled screen caps (zero unlabeled scatter dots)
       const showLabels = dist < 3.75 && this.quadtree != null;
       const nextVisibleIds = new Set();
-      const placedBoxes = [];
-
-      if (lay.toolsBox) {
-        placedBoxes.push(lay.toolsBox);
-      }
+      const placedBoxes = [...lay.obstacles];
 
       // Pre-compute visible compare pins so their boxes reserve space & suppress duplicate Pass 1 city pills
       const tCityFn = typeof this.deps.translateCity === 'function' ? this.deps.translateCity : null;
@@ -1054,64 +1050,55 @@ import { scoreToCss, scoreToTextCss } from '../algo/scoring_spec.js';
           nextVisibleIds.add(c.id);
           if (!forceShow) budgetUsed++;
 
-          const dotCol = hasScore ? scoreToCss(score) : '#9bb4c7';
-          const textCol = hasScore ? scoreToTextCss(score) : '#9bb4c7';
+          const dotCol = hasScore ? scoreToCss(score) : '#667670';
+          const textCol = hasScore ? scoreToTextCss(score) : '#52615a';
           const spotDim = thresholdMin > 0 && hasScore && score < thresholdMin;
-          ctx.globalAlpha = spotDim ? 0.42 : (visualTier === 0 ? 1.0 : visualTier === 1 ? 0.95 : visualTier === 2 ? 0.90 : 0.84);
+          ctx.globalAlpha = spotDim ? 0.42 : 1;
 
           // Marker dot
           const dotR = isSelected ? 4.4 : visualTier === 0 ? 3.6 : visualTier === 1 ? 3.2 : visualTier === 2 ? 2.8 : 2.4;
           if (isSelected) {
             ctx.beginPath();
             ctx.arc(x, y, dotR + 4, 0, PI * 2);
-            ctx.strokeStyle = 'rgba(121, 255, 225, 0.75)';
-            ctx.lineWidth = 1.6;
+            ctx.strokeStyle = '#203d34';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.strokeStyle = '#fff7d9';
+            ctx.lineWidth = 1.5;
             ctx.stroke();
           }
           ctx.beginPath();
           ctx.arc(x, y, dotR, 0, PI * 2);
           ctx.fillStyle = dotCol;
           ctx.fill();
-          ctx.lineWidth = isSelected ? 1.8 : 1.2;
-          ctx.strokeStyle = isSelected ? '#79ffe1' : '#04111d';
+          ctx.lineWidth = 2.4;
+          ctx.strokeStyle = 'rgba(22, 43, 36, .72)';
+          ctx.stroke();
+          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = '#fffdf2';
           ctx.stroke();
 
-          // Text pill
-          ctx.fillStyle = isSelected
-            ? 'rgba(6, 28, 34, 0.92)'
-            : visualTier === 0
-              ? 'rgba(6, 19, 31, 0.86)'
-              : visualTier === 1
-                ? 'rgba(6, 19, 31, 0.78)'
-                : visualTier === 2
-                  ? 'rgba(6, 19, 31, 0.70)'
-                  : 'rgba(6, 19, 31, 0.62)';
+          // Maintain ink contrast on both snowy peaks and deep ocean.
+          ctx.fillStyle = isSelected ? '#154c3b'
+            : visualTier === 0 ? 'rgba(255, 254, 249, .97)' : 'rgba(255, 254, 249, .92)';
           ctx.beginPath();
-          ctx.roundRect(chosenL, chosenT, pillW, pillH, 5);
+          ctx.roundRect(chosenL, chosenT, pillW, pillH, 3);
           ctx.fill();
 
           if (isSelected) {
             ctx.lineWidth = 1.4;
-            ctx.strokeStyle = '#79ffe1';
+            ctx.strokeStyle = '#fff7d9';
             ctx.stroke();
           } else {
             ctx.lineWidth = 1;
-            ctx.strokeStyle = 'rgba(120, 185, 215, 0.24)';
+            ctx.strokeStyle = 'rgba(39, 53, 46, 0.34)';
             ctx.stroke();
           }
 
           const textY = chosenT + (pillH === 17 ? 12.2 : 12.8);
-          ctx.fillStyle = isSelected
-            ? '#a5ffe4'
-            : visualTier === 0
-              ? '#f2f8fc'
-              : visualTier === 1
-                ? '#e3f0f8'
-                : visualTier === 2
-                  ? '#cfe2ee'
-                  : '#bed3e1';
+          ctx.fillStyle = isSelected ? '#fffef9' : '#212d29';
           ctx.fillText(name, chosenL + 5, textY);
-          ctx.fillStyle = textCol;
+          ctx.fillStyle = isSelected ? '#f5dc9a' : textCol;
           ctx.fillText(scText, chosenL + 10 + nameW, textY);
 
           this.visibleCityScreen.push({
@@ -1140,7 +1127,7 @@ import { scoreToCss, scoreToTextCss } from '../algo/scoring_spec.js';
       // 3. Draw multi-city color-coded comparison pins (clickable & clipped)
       for (let k = 0; k < pendingComparePins.length; k++) {
         const { i, cp, x, y, pinLabel, tw, bx, by } = pendingComparePins[k];
-        const col = cp.color || '#f8d692';
+        const col = cp.color || '#a34a29';
 
         ctx.save();
         ctx.beginPath();
@@ -1152,27 +1139,27 @@ import { scoreToCss, scoreToTextCss } from '../algo/scoring_spec.js';
 
         ctx.beginPath();
         ctx.arc(x, y, 8.5, 0, PI * 2);
-        ctx.fillStyle = col;
+        ctx.fillStyle = '#fffef9';
         ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = '#04121e';
+        ctx.lineWidth = 2.4;
+        ctx.strokeStyle = col;
         ctx.stroke();
 
         ctx.font = 'bold 10.5px "Segoe UI", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#04121e';
+        ctx.fillStyle = '#212d29';
         ctx.fillText(String(i + 1), x, y + 0.5);
 
         ctx.font = '600 11px "Segoe UI", "Microsoft YaHei UI", sans-serif';
-        ctx.fillStyle = 'rgba(4, 15, 26, 0.90)';
+        ctx.fillStyle = 'rgba(255, 254, 249, 0.97)';
         ctx.beginPath();
         ctx.roundRect(bx, by, tw, 18, 5);
         ctx.fill();
         ctx.strokeStyle = col;
         ctx.lineWidth = 1.2;
         ctx.stroke();
-        ctx.fillStyle = '#eef6fc';
+        ctx.fillStyle = '#212d29';
         ctx.textBaseline = 'middle';
         ctx.fillText(pinLabel, bx + tw * 0.5, by + 9.5, tw - 8);
         ctx.restore();
@@ -1195,15 +1182,15 @@ import { scoreToCss, scoreToTextCss } from '../algo/scoring_spec.js';
           const [x, y] = q;
           ctx.beginPath();
           ctx.arc(x, y, 11, 0, PI * 2);
-          ctx.strokeStyle = '#04121e';
+          ctx.strokeStyle = '#203d34';
           ctx.lineWidth = 4;
           ctx.stroke();
-          ctx.strokeStyle = '#79ffe1';
+          ctx.strokeStyle = '#fff7d9';
           ctx.lineWidth = 2;
           ctx.stroke();
           ctx.beginPath();
           ctx.arc(x, y, 2.5, 0, PI * 2);
-          ctx.fillStyle = '#ffffff';
+          ctx.fillStyle = '#fffef9';
           ctx.fill();
         }
       }
@@ -1258,7 +1245,7 @@ import { scoreToCss, scoreToTextCss } from '../algo/scoring_spec.js';
         ctx.globalAlpha = 1.0;
 
         ctx.lineWidth = isSel ? 3.2 : isCore ? 2.2 : 1.0;
-        ctx.strokeStyle = isSel ? '#ffffff' : isCore ? '#79ffe1' : 'rgba(200, 224, 240, 0.45)';
+        ctx.strokeStyle = isSel ? '#fffef9' : isCore ? '#f5dc9a' : 'rgba(255, 248, 225, 0.65)';
         ctx.stroke();
 
         const areaPx = (maxX - minX) * (maxY - minY);
@@ -1299,14 +1286,14 @@ import { scoreToCss, scoreToTextCss } from '../algo/scoring_spec.js';
         const { tx, ty, l, t, r, b } = chosen;
         placed.push([l - 4, t - 4, r + 4, b + 4]);
 
-        ctx.fillStyle = tg.isCore ? 'rgba(6, 28, 34, 0.90)' : 'rgba(10, 22, 34, 0.72)';
+        ctx.fillStyle = tg.isCore ? '#154c3b' : 'rgba(255, 254, 249, .94)';
         ctx.beginPath();
         ctx.roundRect(l, t, pw, 20, 6);
         ctx.fill();
         ctx.lineWidth = tg.isCore ? 1.4 : 0.8;
-        ctx.strokeStyle = tg.isCore ? '#79ffe1' : 'rgba(180,205,220,0.4)';
+        ctx.strokeStyle = tg.isCore ? '#f5dc9a' : 'rgba(39, 53, 46, 0.46)';
         ctx.stroke();
-        ctx.fillStyle = tg.isCore ? '#8cf8db' : '#dce9f2';
+        ctx.fillStyle = tg.isCore ? '#fff7d9' : '#212d29';
         ctx.fillText(text, tx, ty + 4);
         this.zoneScreenHits.push({ box: [l, t, r, b], zi: tg.z.zi, entry });
       }

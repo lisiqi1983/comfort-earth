@@ -10,6 +10,7 @@ const paths = {
   language:'M3 5h12M9 3v2M5 8c2 4 4 6 7 7M13 5c-1 5-5 10-10 12M12 21l5-12 5 12M14 17h6',
   info:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 11v6m0-10v.5',
   close:'M6 6l12 12M6 18 18 6', chevron:'m9 6 6 6-6 6',
+  poster:'M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm-1 14 5-5 3 3 5-6 5 6M8 8a1 1 0 1 0 2 0 1 1 0 1 0-2 0',
   link:'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2m3 6a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2',
   thermal:'M16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
   travel:'m2 14 8-5 1-6c1-2 3-2 3 0v6l8 5v2l-8-2-1 5 3 2v1l-4-1-4 1v-1l3-2-1-5-8 2z',
@@ -26,9 +27,9 @@ function glyph(key) {
   return '<svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="'+paths[key]+'"/></svg>';
 }
 const labels = {
-  'zh-Hans':'地球|榜单|偏好|对比|完整榜单|筛选|搜索全球城市|正在绘制地球…|正在更新…|全年|已复制城市链接|复制链接|查找城市|输入城市名或国家|座|数据暂时不可用，点击重试|最近查看|暂无匹配城市|全球|历史气候',
-  'zh-Hant':'地球|榜單|偏好|對比|完整榜單|篩選|搜尋全球城市|正在繪製地球…|正在更新…|全年|已複製城市連結|複製連結|搜尋城市|輸入城市名或國家|座|暫時無法讀取，點選重試|最近查看|無匹配城市|全球|歷史氣候',
-  en:'Globe|Rankings|Settings|Compare|View all|Filters|Search cities worldwide|Drawing Earth…|Updating…|All year|City link copied|Copy link|Find a city|Search cities or countries|cities|Could not load data. Tap to retry.|Recently viewed|No cities found|World|Climate',
+  'zh-Hans':'地球|榜单|偏好|对比|完整榜单|筛选|搜索全球城市|正在绘制地球…|正在更新…|全年|链接已复制|复制链接|查找城市|输入城市名或国家|座|数据暂时不可用，点击重试|最近查看|暂无匹配城市|全球|历史气候',
+  'zh-Hant':'地球|榜單|偏好|對比|完整榜單|篩選|搜尋全球城市|正在繪製地球…|正在更新…|全年|連結已複製|複製連結|搜尋城市|輸入城市名或國家|座|暫時無法讀取，點選重試|最近查看|無匹配城市|全球|歷史氣候',
+  en:'Globe|Rankings|Settings|Compare|View all|Filters|Search cities worldwide|Drawing Earth…|Updating…|All year|Link copied|Copy link|Find a city|Search cities or countries|cities|Could not load data. Tap to retry.|Recently viewed|No cities found|World|Climate',
   es:'Tierra|Ranking|Ajustes|Comparar|Ver todo|Filtros|Buscar ciudades|Cargando…|Actualizando…|Todo el año|Enlace copiado|Copiar enlace|Buscar|Ciudad o país|ciudades|Toca para reintentar|Recientes|Sin resultados|Mundo|Clima',
   fr:'Globe|Classement|Réglages|Comparer|Tout voir|Filtres|Rechercher une ville|Chargement…|Actualisation…|Année|Lien copié|Copier le lien|Rechercher|Ville ou pays|villes|Réessayer|Villes récentes|Aucun résultat|Monde|Climat',
   de:'Erde|Rangliste|Optionen|Vergleich|Alle|Filter|Stadt suchen|Lädt…|Lädt…|Ganzjährig|Link kopiert|Link kopieren|Suche|Stadt oder Land|Städte|Erneut versuchen|Verlauf|Keine Treffer|Welt|Klima',
@@ -70,6 +71,26 @@ export function installExplorer(app,I,places,selectGaz){
     ui=Object.fromEntries(keys.map((k,i)=>[k,list[i]]));
     els('[data-ui]').forEach(e=>e.textContent=ui[e.dataset.ui]);
     finder.placeholder=ui.search; finder.setAttribute('aria-label',ui.search);
+    const label=({'zh-Hans':'海报','zh-Hant':'海報',en:'Poster',es:'Póster',pt:'Pôster',ar:'ملصق',
+      fr:'Affiche',de:'Poster',ja:'ポスター',ko:'포스터',ru:'Постер'})[I.getLang()] || 'Poster';
+    for(const id of ['posterCity','posterCompare']){
+      $(id).innerHTML=glyph('poster');
+      $(id).append(node('span','',label));
+      $(id).title=ui.share+' · '+label;
+      $(id).setAttribute('aria-label',$(id).title);
+    }
+    const [pop,area,nation,all]=({
+      'zh-Hans':'人口|大洲与分区|国家与地区|全部','zh-Hant':'人口|大洲與分區|國家與地區|全部',
+      en:'Population|Region|Country|All',de:'Einwohner|Region|Land|Alle',fr:'Population|Région|Pays|Tous',
+      es:'Población|Región|País|Todos',pt:'População|Região|País|Todos',ru:'Население|Регион|Страна|Все',
+      ko:'인구|지역|국가|전체',ja:'人口|地域|国・地域|すべて',ar:'السكان|المنطقة|الدولة|الكل'
+    }[I.getLang()]||'Population|Region|Country|All').split('|');
+    $('scopeLabel').textContent=pop;
+    $('regionLabel').textContent=area;
+    $('countryLabel').textContent=nation;
+    ui.allCountries=all;
+    $('shareBoard').title=ui.board+' · '+ui.share;
+    $('shareBoard').setAttribute('aria-label',$('shareBoard').title);
     $('shareCity').title=ui.share;$('shareCity').setAttribute('aria-label',ui.share);
     $('clearFind').setAttribute('aria-label',I.t('btn.close'));
     tag.textContent=ui.climate+'  2006–2025';
@@ -114,6 +135,7 @@ export function installExplorer(app,I,places,selectGaz){
     overlay.invalidateLayout();g.requestRender();
   }
   document.addEventListener('earth:city',({detail:id})=>{
+    if(!s.restoring)countEvent('city');
     recent=[id,...recent.filter(i=>i!==id)].slice(0,4);
     try{localStorage.setItem(recentKey,JSON.stringify(recent))}catch{}
   });
@@ -141,6 +163,7 @@ export function installExplorer(app,I,places,selectGaz){
     $('toggleLeft').textContent=$('toggleRight').textContent=I.t('btn.collapse');
     panel('map');fit();
   });
+  document.addEventListener('earth:board',()=>panel('board'));
   $('filterRanks').onclick=()=>{
     const open=$('rightDock').classList.toggle('filtering');
     $('filterRanks').setAttribute('aria-expanded',open);
@@ -272,8 +295,17 @@ export function installExplorer(app,I,places,selectGaz){
     const annual = $('selYears').value === '2006-2025' ? ui.year : $('selYears').value.replace('-','–');
     $('mobileParams').textContent=(p.start===1&&p.end===12?annual:I.monthShort(p.start)+(p.start===p.end?'':'–'+I.monthShort(p.end)))+'  ·  '+$('bandReadout').textContent;
     const total=s.rankView==='cities'?s.scopeCount:s.rankedCountries.length;
-    $('listSummary').textContent=(s.geoCountry!=='all'?$('selGeoCountry').selectedOptions[0]?.textContent:s.geoRegion!=='all'?$('selGeoRegion').selectedOptions[0]?.textContent:ui.world)+'  /  '+(s.rankView==='cities'?$('selScope').selectedOptions[0]?.title+' · ':'')+total;
-    $('filterRanks').classList.toggle('on',s.viewportOnly||s.geoRegion!=='all'||s.geoCountry!=='all'||s.scope!=='all');
+    const country=$('selGeoCountry'), region=$('selGeoRegion');
+    if(country.options.length)country.options[0].textContent=ui.allCountries;
+    const area=s.geoCountry!=='all'?country.selectedOptions[0]?.textContent?.replace(/ \(\d+\)$/,''):
+      s.geoRegion!=='all'?region.selectedOptions[0]?.textContent:ui.world;
+    const count=total.toLocaleString(I.getLang())+(countries?'':' '+ui.cities);
+    $('listSummary').textContent=[area,$('selScope').selectedOptions[0]?.title,count].filter(Boolean).join(' · ');
+    for(const selector of [country,region,$('selScope')]){
+      selector.classList.toggle('selected',selector.value!=='all');
+      selector.title=selector.selectedOptions[0]?.textContent||'';
+    }
+    $('filterRanks').classList.toggle('on',s.viewportOnly||!!s.search||s.sortDir==='asc');
     updateCount();
   }
   let pending=false;
@@ -289,16 +321,53 @@ export function installExplorer(app,I,places,selectGaz){
     waiting.hidden = false;
   });
   const defaults={...s.params};
-  $('shareCity').onclick=async()=>{
-    const url=new URL(location.href);
+  // Only the language and reproducible inputs travel with a share. Drop campaign tags.
+  function shareLink(comparison,board=false) {
+    const url=new URL(location.pathname,location.origin);
     url.searchParams.set('lang',I.getLang());
-    const {entry,row,col,gazCity,zoneIdx,clickLatLon}=s.probe || {};
-    const fields={v:1,id:entry?.city?.id??gazCity?.id,row,col,zone:zoneIdx,lat:clickLatLon?.[0],lon:clickLatLon?.[1],
-      rule:s.cityRule,scope:s.scope,sort:s.sortDir,region:s.geoRegion,country:s.geoCountry,week:s.weeklyMode?s.currentWeek:null};
+    const {entry,row,col,gazCity,zoneIdx,clickLatLon,demElev}=s.probe || {};
+    const id=entry?.city?.id??gazCity?.id;
+    const target=board ? {board:1} : comparison ? {compare:s.compareList.map(x=>x.city?.id ??
+      ['p',x.row,x.col,x.lat,x.lon,x.elevOverrideM??''].join(':')).join(',')} :
+      id!=null ? {id,zone:zoneIdx} : {row,col,lat:clickLatLon?.[0],lon:clickLatLon?.[1],elev:demElev};
+    const fields={v:1,...target,rule:s.cityRule,scope:s.scope,sort:s.sortDir,region:s.geoRegion,country:s.geoCountry,
+      view:s.rankView==='countries'?'countries':null,vp:s.viewportOnly?s.rankedFrame?.join(','):null,
+      week:s.weeklyMode?s.currentWeek:null};
     const params = s.weeklyMode ? {...s.params,...s._preWeeklyRange} : s.params;
     for(const k of Object.keys(defaults))if(params[k]!==defaults[k])fields[k]=params[k];
-    url.hash=new URLSearchParams(Object.entries(fields).filter(([k,v])=>v!=null));
-    try{await navigator.clipboard.writeText(url.href);notify(ui.copied)}catch{prompt(ui.share,url.href)}
+    url.hash=new URLSearchParams(Object.entries(fields).filter(([k,v])=>v!=null)).toString().replaceAll('%2C',',').replaceAll('%3A',':');
+    return url.href;
+  }
+  for(const id of ['shareCity','shareBoard'])$(id).onclick=async()=>{
+    const href=shareLink(false,id==='shareBoard');
+    try{await navigator.clipboard.writeText(href);countEvent('copy');notify(ui.copied)}catch{prompt(ui.share,href)}
   };
+  let opening=false;
+  for(const [id,comparison] of [['posterCity',false],['posterCompare',true]]){
+    $(id).onclick=async()=>{
+      if(opening)return;
+      opening=true;
+      $(id).setAttribute('aria-busy','true');
+      try {
+        if(s.animPlaying)app.stopSeasonPlayback(true);
+        const {openPoster}=await import('./poster.js');
+        await openPoster({app,I,url:shareLink(comparison),comparison});
+      }catch(error){console.warn(error);notify(ui.retry)}
+      finally{opening=false;$(id).removeAttribute('aria-busy')}
+    };
+  }
+  document.addEventListener('earth:poster',({detail:{action}})=>{
+    if(action==='download')countEvent('poster');
+    if(action==='copy'||action==='share')countEvent(action);
+  });
+  document.addEventListener('earth:compare',()=>{if(!s.restoring)countEvent('compare')});
+  let adjusted=false;
+  document.addEventListener('click',e=>{
+    if(e.target.closest('[data-preset],[data-tpreset],[data-lpreset]'))adjusted=true;
+  },true);
+  for(const id of ['rangeLow','rangeHigh'])$(id).addEventListener('input',()=>{adjusted=true},true);
+  document.addEventListener('earth:ranks',()=>{
+    if(adjusted&&!s.ranksPending&&!s._gpuFastDragActive){adjusted=false;countEvent('adjust')}
+  });
   panel('map');
 }

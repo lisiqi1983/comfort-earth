@@ -234,6 +234,25 @@ ${GLSL_ALTITUDE_FACTOR_TERRAIN}
 
 ${GLSL_SCORE_TO_RGB}
 
+  // Use the same bathymetric ink on open water and antialiased coastlines.
+  vec3 oceanColor(vec3 base, float h, float shade, vec3 normal, vec3 sun, vec3 viewDir) {
+    float depth = clamp(-h / 6000.0, 0.0, 1.0);
+    vec3 shelf = vec3(0.31, 0.47, 0.53);
+    vec3 abyss = vec3(0.15, 0.27, 0.34);
+    float light = 0.79 + 0.27 * shade + 0.05 * max(dot(normal, sun), 0.0);
+    float glint = pow(max(dot(normal, normalize(sun + viewDir)), 0.0), 42.0);
+    return mix(base, mix(shelf, abyss, depth) * light, 0.89) + vec3(0.047, 0.052, 0.05) * glint;
+  }
+
+  vec3 borderColor(vec3 col, vec3 mask) {
+    if (uShowAdmin1 > 0.5) col = mix(col, vec3(0.94, 0.92, 0.83), mask.b * 0.44);
+    if (uShowAdmin0 > 0.5) {
+      col = mix(col, vec3(0.12, 0.18, 0.16), mask.g * 0.38);
+      col = mix(col, vec3(0.99, 0.97, 0.90), mask.r * 0.74);
+    }
+    return col;
+  }
+
   void main() {
     vec2 demGrad = fwidth(vDemUv * 256.0);
     vec2 satGrad = fwidth(vSatUv * 256.0);
@@ -295,32 +314,16 @@ ${GLSL_SCORE_TO_RGB}
         ? vec3(0.028, 0.075, 0.128) * reliefShade
         : (texture(uBlueMarbleTex, vEquiUv).rgb * (uBasemapMode == 0 ? vec3(0.82, 0.92, 1.05) * (0.62 + 0.38 * reliefShade) : vec3(reliefShade)));
 
-      vec3 H = normalize(sunDir + V);
-      float spec = pow(max(dot(N, H), 0.0), 42.0) * 0.18;
-      float oceanDiff = max(dot(N, sunDir), 0.0);
-      float depthT = clamp(-hC / 6000.0, 0.0, 1.0);
-      float seaShade = mix(0.74, 1.16, clamp((reliefShade - 0.40) / 0.78, 0.0, 1.0));
-      vec3 shelfCol = vec3(0.048, 0.150, 0.245);
-      vec3 abyssCol = vec3(0.014, 0.046, 0.102);
-      vec3 bathyCol = mix(shelfCol, abyssCol, depthT) * seaShade * (0.85 + 0.2 * oceanDiff);
-      vec3 col = mix(baseSea, bathyCol, 0.65) + vec3(0.4, 0.7, 0.95) * spec;
-
-      if (uHasBorder > 0.5) {
-        vec3 bMask = texture(uBorderTex, vBorderUv).rgb;
-        if (uShowAdmin1 > 0.5 && bMask.b > 0.01) col = mix(col, vec3(0.92, 0.96, 1.0), bMask.b * 0.44);
-        if (uShowAdmin0 > 0.5) {
-          if (bMask.g > 0.01) col = mix(col, vec3(0.03, 0.08, 0.14), bMask.g * 0.28);
-          if (bMask.r > 0.01) col = mix(col, vec3(0.95, 0.98, 1.0), bMask.r * 0.68);
-        }
-      }
+      vec3 col = oceanColor(baseSea, hC, reliefShade, N, sunDir, V);
+      if (uHasBorder > 0.5) col = borderColor(col, texture(uBorderTex, vBorderUv).rgb);
       float tiltMaskSea = smoothstep(14.0, 38.0, uCamPitch) * (1.0 - smoothstep(0.35, 0.85, uCamDist));
       if (tiltMaskSea > 0.01) {
         float viewDistSea = length(uCamEye - vWorldPos);
         float hazeSea = clamp(smoothstep(uCamDist * 1.22, uCamDist * 4.4, viewDistSea) * tiltMaskSea * 0.36, 0.0, 0.36);
-        col = mix(col, vec3(0.32, 0.50, 0.68), hazeSea);
+        col = mix(col, vec3(0.58, 0.67, 0.69), hazeSea);
       }
       float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.6);
-      fragColor = vec4(col + vec3(0.20, 0.58, 0.88) * fresnel * 0.48, 1.0);
+      fragColor = vec4(mix(col, vec3(0.66, 0.74, 0.75), fresnel * 0.23), 1.0);
       return;
     }
 
@@ -481,15 +484,7 @@ ${GLSL_SCORE_TO_RGB}
 
     float oceanMask = 1.0 - landAlpha;
     if (oceanMask > 0.005) {
-      vec3 H = normalize(sunDir + V);
-      float spec = pow(max(dot(N, H), 0.0), 42.0) * 0.18;
-      float oceanDiff = max(dot(N, sunDir), 0.0);
-      float depthT = clamp(-hC / 6000.0, 0.0, 1.0);
-      float seaShade = mix(0.74, 1.16, clamp((reliefShade - 0.40) / 0.78, 0.0, 1.0));
-      vec3 shelfCol = vec3(0.048, 0.150, 0.245);
-      vec3 abyssCol = vec3(0.014, 0.046, 0.102);
-      vec3 bathyCol = mix(shelfCol, abyssCol, depthT) * seaShade * (0.85 + 0.2 * oceanDiff);
-      vec3 oceanCol = mix(baseCol, bathyCol, 0.65) + vec3(0.4, 0.7, 0.95) * spec;
+      vec3 oceanCol = oceanColor(baseCol, hC, reliefShade, N, sunDir, V);
       baseCol = mix(baseCol, oceanCol, oceanMask);
     }
 
@@ -510,11 +505,7 @@ ${GLSL_SCORE_TO_RGB}
       float f = altitudeFactor(hC, uAltStartM);
       float fPow = f <= 0.0 ? 0.0 : pow(f, max(0.0, uAltExp));
       score *= fPow;
-      if (f <= 0.0) {
-        climCol = vec3(38.0, 46.0, 108.0) / 255.0;
-      } else {
-        climCol = scoreToRgb(score);
-      }
+      climCol = scoreToRgb(score);
     }
 
     vec3 hydroMask = (uHasHydro > 0.5 && (uShowHydro > 0.5 || uShowSnow > 0.5))
@@ -548,7 +539,11 @@ ${GLSL_SCORE_TO_RGB}
 
     float spot = uThresholdMin <= 0.5 ? 1.0 : smoothstep(uThresholdMin - 1.5, uThresholdMin + 0.5, score);
     vec3 dimmedBase = baseCol * mix(1.0, 0.28 + 0.72 * spot, landAlpha);
-    vec3 litClim = climCol * reliefShade * hemiTint * satDetailMul + vec3(elevTint * 0.7);
+    // Keep the score hue legible on shaded slopes. Preserve local relief while
+    // reducing the strong light gradient across the globe.
+    float mapShade = mix(1.0, reliefShade, 0.58);
+    vec3 litClim = climCol * mapShade * mix(vec3(1.0), hemiTint, 0.34)
+      * satDetailMul + vec3(elevTint * 0.36);
 
     vec3 col = mix(dimmedBase, litClim, hasClim * uClimateOpacity * spot);
 
@@ -562,20 +557,20 @@ ${GLSL_SCORE_TO_RGB}
         float line95 = 1.0 - smoothstep(0.0, scoreGrad * 1.45, d95);
         float gradFade = smoothstep(0.005, 0.025, scoreGrad) * smoothstep(1.0, 4.0, score);
         float isoAlpha = 0.28 * zoomFade * max(line10, line95) * gradFade * hasClim * spot * uClimateOpacity;
-        col = mix(col, vec3(0.92, 0.99, 1.0), isoAlpha);
+        col = mix(col, vec3(1.0, 0.98, 0.91), isoAlpha);
       }
     }
 
     if (lakeMask > 0.02) {
       vec3 Hw = normalize(sunDir + V);
-      float lakeSpec = pow(max(dot(N, Hw), 0.0), 36.0) * 0.22;
-      vec3 lakeCol = vec3(0.052, 0.195, 0.335) * (0.76 + 0.30 * max(dot(N, sunDir), 0.0)) + vec3(0.35, 0.65, 0.92) * lakeSpec;
+      float lakeSpec = pow(max(dot(N, Hw), 0.0), 36.0) * 0.08;
+      vec3 lakeCol = vec3(0.21, 0.40, 0.49) * (0.87 + 0.22 * max(dot(N, sunDir), 0.0)) + vec3(lakeSpec);
       col = mix(col, lakeCol, clamp(lakeMask * 0.92, 0.0, 1.0));
     }
 
     float riverZoomFade = smoothstep(4.6, 6.0, uTileZ);
     if (riverMask > 0.01 && landAlpha > 0.05 && riverZoomFade > 0.01) {
-      vec3 riverCol = vec3(0.10, 0.36, 0.56) * (0.72 + 0.34 * diff);
+      vec3 riverCol = vec3(0.17, 0.39, 0.50) * (0.82 + 0.27 * diff);
       col = mix(col, riverCol, clamp(riverMask * (1.0 - lakeMask) * landAlpha * riverZoomFade * 0.64, 0.0, 0.72));
     }
 
@@ -647,8 +642,8 @@ ${GLSL_SCORE_TO_RGB}
           sLit = mix(sLit, domeDiff, sculptW);
           snowNorm = normalize(mix(perturbedN, domeN, sculptW * 0.65));
         }
-        vec3 snowShadow = vec3(0.24, 0.38, 0.58);
-        vec3 snowMid    = vec3(0.74, 0.84, 0.94);
+        vec3 snowShadow = vec3(0.34, 0.43, 0.50);
+        vec3 snowMid    = vec3(0.80, 0.85, 0.86);
         vec3 snowSun    = vec3(1.00, 0.99, 0.96);
         vec3 snowCol = sLit < 0.45
           ? mix(snowShadow, snowMid, smoothstep(0.04, 0.45, sLit))
@@ -668,16 +663,7 @@ ${GLSL_SCORE_TO_RGB}
       }
     }
 
-    if (uHasBorder > 0.5) {
-      vec3 bMask = texture(uBorderTex, vBorderUv).rgb;
-      if (uShowAdmin1 > 0.5 && bMask.b > 0.01) {
-        col = mix(col, vec3(0.92, 0.96, 1.0), bMask.b * 0.44);
-      }
-      if (uShowAdmin0 > 0.5) {
-        if (bMask.g > 0.01) col = mix(col, vec3(0.03, 0.08, 0.14), bMask.g * 0.28);
-        if (bMask.r > 0.01) col = mix(col, vec3(0.95, 0.98, 1.0), bMask.r * 0.68);
-      }
-    }
+    if (uHasBorder > 0.5) col = borderColor(col, texture(uBorderTex, vBorderUv).rgb);
 
     float tiltMask = smoothstep(14.0, 38.0, uCamPitch) * (1.0 - smoothstep(0.35, 0.85, uCamDist));
     if (tiltMask > 0.01) {
@@ -685,11 +671,11 @@ ${GLSL_SCORE_TO_RGB}
       float hazeRaw = smoothstep(uCamDist * 1.22, uCamDist * 4.4, viewDist);
       float altClear = exp(-max(0.0, hC) / 11000.0);
       float hazeAmt = clamp(hazeRaw * tiltMask * altClear * 0.36, 0.0, 0.36);
-      col = mix(col, vec3(0.32, 0.50, 0.68), hazeAmt);
+      col = mix(col, vec3(0.58, 0.67, 0.69), hazeAmt);
     }
 
     float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.6);
-    col += vec3(0.20, 0.58, 0.88) * fresnel * 0.48;
+    col = mix(col, vec3(0.66, 0.74, 0.75), fresnel * 0.23);
 
     fragColor = vec4(col, 1.0);
   }`;
@@ -772,6 +758,6 @@ export const ATMOS_FS = `#version 300 es
     float innerGlow = pow(clamp(rim / 0.36, 0.0, 1.0), 2.1);
     float outerGlow = pow(clamp(rim / 0.42, 0.0, 1.0), 4.2);
     float sunWrap = 0.78 + 0.28 * clamp(dot(vNormal, normalize(uSunDir)) * 0.5 + 0.5, 0.0, 1.0);
-    vec3 atmosCol = mix(vec3(0.08, 0.26, 0.62), vec3(0.32, 0.76, 1.00), outerGlow) * sunWrap;
-    fragColor = vec4(atmosCol, clamp(innerGlow * 0.84, 0.0, 0.92));
+    vec3 atmosCol = mix(vec3(0.22, 0.31, 0.34), vec3(0.47, 0.58, 0.60), outerGlow) * sunWrap;
+    fragColor = vec4(atmosCol, innerGlow * 0.31);
   }`;
