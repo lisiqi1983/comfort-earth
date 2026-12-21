@@ -782,7 +782,7 @@ import { scoreToCss, scoreToMapTextCss } from '../algo/scoring_spec.js';
       const H = eng.H;
       const dpr = eng.dpr;
       const thresholdMin = eng.thresholdMin || 0;
-      const lang = typeof this.deps.getLang === 'function' ? this.deps.getLang() : 'zh-Hans';
+      const lang = typeof this.deps.getLang === 'function' ? this.deps.getLang() : 'en';
       const drawSig = `${eng.lat.toFixed(4)}|${eng.lon.toFixed(4)}|${eng.dist.toFixed(4)}|${eng.pitch.toFixed(2)}|${eng.heading.toFixed(2)}|${eng.exaggeration}|${W}|${H}|${dpr}|${thresholdMin}|${lang}|${this._dirtyVersion}`;
       if (!force && drawSig === this._lastDrawSig) return;
       this._lastDrawSig = drawSig;

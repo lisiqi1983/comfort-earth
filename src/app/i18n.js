@@ -63,7 +63,7 @@ import { fetchGunzipJson } from '../data/shard_cache.js';
     SOL: { 'zh-Hans':'索马里兰','zh-Hant':'索馬利蘭',en:'Somaliland',es:'Somalilandia',fr:'Somaliland',de:'Somaliland',ja:'ソマリランド',ko:'소말릴란드',ar:'أرض الصومال',pt:'Somalilândia',ru:'Сомалиленд' },
   };
 
-  let curLang = 'zh-Hans';
+  let curLang = 'en';
   let langSeq = 0;
   let placesVersion = '';
   let requestedLang = '';
@@ -103,9 +103,15 @@ import { fetchGunzipJson } from '../data/shard_cache.js';
       pick = normalizeLang(qs) || normalizeLang(globalThis.localStorage?.getItem(STORAGE_KEY));
     } catch {}
     if (!pick && typeof navigator !== 'undefined') {
-      pick = normalizeLang(navigator.language);
+      const langs = Array.isArray(navigator.languages) && navigator.languages.length
+        ? navigator.languages
+        : [navigator.language];
+      for (const raw of langs) {
+        pick = normalizeLang(raw);
+        if (pick) break;
+      }
     }
-    return pick || 'zh-Hans';
+    return pick || 'en';
   }
 
   async function loadLocaleJson(lang) {
