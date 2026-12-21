@@ -223,6 +223,7 @@
   "dna.labelCore": "{city} · 상위 30% 핵심",
   "dna.labelCity": "{city} · 도시권",
   "dna.labelZone": "{city} · 구역 ({pct}%)",
+  "dna.outsideRank": "{country} · 현재 순위에서 제외",
   "dna.subRank": "{country} · 현재 #{rank}위",
   "dna.subZoneRank": "#{rank}위 · {tag}",
   "dna.zoneCore": "★ 상위 30% 핵심 구역",

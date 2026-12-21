@@ -220,6 +220,7 @@
   "dna.labelCore": "{city} · 优选 30%",
   "dna.labelCity": "{city} · 城域",
   "dna.labelZone": "{city} · 分区 ({pct}%)",
+  "dna.outsideRank": "{country} · 不在当前榜单",
   "dna.subRank": "{country} · 当前排名 #{rank}",
   "dna.subZoneRank": "排名 #{rank} · {tag}",
   "dna.zoneCore": "★ 入选优选 30%",

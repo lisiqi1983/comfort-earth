@@ -223,6 +223,7 @@
   "dna.labelCore": "{city} · Ядро Топ 30%",
   "dna.labelCity": "{city} · Город",
   "dna.labelZone": "{city} · Зона ({pct}%)",
+  "dna.outsideRank": "{country} · Вне текущего рейтинга",
   "dna.subRank": "{country} · Место #{rank}",
   "dna.subZoneRank": "Место #{rank} · {tag}",
   "dna.zoneCore": "★ Ядро Топ 30%",

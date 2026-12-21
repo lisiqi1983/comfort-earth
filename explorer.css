@@ -96,6 +96,9 @@ body:has(#compareTray:not([hidden])) .header-mid,body:has(#weekBar:not([hidden])
 .dual-track .rail,.dual-track .fill{height:5px}
 .dual-track .fill{background:linear-gradient(90deg,#80c4ff,#75e7c7 55%,#ffe193)}
 .dual-track input[type=range]{height:32px;touch-action:none}
+html[dir=rtl] .dual-track .fill{background:linear-gradient(270deg,#80c4ff,#75e7c7 55%,#ffe193)}
+html[dir=rtl] :is(.brand,.resultValue,.r-score,#bandReadout,.hud-ramp-wrap,#selYears){direction:ltr}
+html[dir=rtl] :is(.where,.searchResult,.ex-options button){text-align:start}
 .dual-track input[type=range]::-webkit-slider-thumb{width:17px;height:17px;background:#ebfffb;border:3px solid #58d6b6;box-shadow:0 0 0 4px #58d6b61a}
 .unit-seg button{height:20px;font-size:11px;padding:0 6px}
 .field-row{min-height:35px;font-size:13px;gap:6px;margin:8px 0}
@@ -526,3 +529,6 @@ body:not(.loaded) #busy{top:44%;bottom:auto;left:50%;width:min(312px,calc(100vw 
 }
 
 .site-links{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:1rem 0}.site-links a{color:#74e6c8;font-size:14px;text-underline-offset:4px}
+
+/* Keep table geometry stable while a different scoring mode is loading. */
+#compareDialog[aria-busy=true] :is(#cmpModalBody,#cmpSelectedBar,#cmpLegend){visibility:hidden}

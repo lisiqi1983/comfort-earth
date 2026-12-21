@@ -65,20 +65,42 @@ export function cityIndex(cities) {
 
 export const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 
+// Normalize once per query. A match must stay inside a single name or alias.
+export function cityMatcher(i18n,text, catalogue=[]) {
+  const q=i18n.searchKey(text).replace(/\s+/g,' ');
+  const pinyin=/^[a-z\s-]+$/.test(q) ? q.replace(/[\s-]+/g,'') : '';
+  const short=/^[\u3400-\u9fff]{2,}[市县区]$/.test(q) ? q.slice(0,-1) : '';
+  const spaced=pinyin && pinyin!==q;
+  const roman = c => i18n.searchKey(c.sen || c.en || '').replace(/[\s-]/g,'');
+  // Allow partial syllables until a complete name is available.
+  const exactOnly=spaced && !/[\s-][a-z]$/.test(q) && catalogue.some(c=>c.iso3==='CHN' && roman(c)===pinyin);
+  const matches = city => {
+    const blob=i18n.citySearchBlob(city);
+    if (blob.includes(q)) return true;
+    if (city.iso3 !== 'CHN') return false;
+    if (short) return i18n.searchKey(city.zh || city.szh || '') === short;
+    if (!spaced || !blob.includes(pinyin)) return false;
+    if (!exactOnly && roman(city).startsWith(pinyin)) return true;
+    // A spaced syllable query like “Xi An” must not match the prefix of Xiangyun.
+    return [city.sen,city.en,city.aliasName].some(name =>
+      name && i18n.searchKey(name).replace(/[\s-]/g,'')===pinyin);
+  };
+  return {q,pinyin,short,matches};
+}
+
 // Search the entire catalogue, retaining ranking and scope only for display.
 export function findCities(state, i18n, text, limit=12) {
-  const q=i18n.searchKey(text);
+  const {q,pinyin,short,matches}=cityMatcher(i18n,text,state.catalogCities);
   if (!q) return [];
-  const pinyin = /^[a-z\s-]+$/.test(q) ? q.replace(/[\s-]+/g, '') : '';
   const results = [];
   for (const city of state.catalogCities) {
-    const blob = i18n.citySearchBlob(city);
-    const compact = city.iso3 === 'CHN' && pinyin && pinyin !== q;
-    if (!blob.includes(q) && !(compact && blob.includes(pinyin))) continue;
+    if (!matches(city)) continue;
     const rank = state.rankedById.get(city.id);
     const names = [i18n.cityName(city),city.zh,city.en,city.sen,city.es,city.aliasName].filter(Boolean).map(i18n.searchKey);
-    const exact = names.includes(q) || (compact && names.some(n => n.replace(/[\s-]/g, '') === pinyin));
-    const match = exact ? 2 : names.some(n=>n.startsWith(q)) ? 1 : 0;
+    const exact = names.includes(q) || (city.iso3==='CHN' && (
+      (short && names.includes(short)) || (pinyin && names.some(n=>n.replace(/[\s-]/g,'')===pinyin))));
+    const syllable = pinyin && pinyin!==q && fold(city.sen || '').replace(/['’-]/g,' ').startsWith(q);
+    const match = syllable ? 3 : exact ? 2 : names.some(n=>n.startsWith(q)) ? 1 : 0;
     results.push({city, rank, match});
   }
   results.sort((a,b)=>b.match-a.match || Number(!!b.rank)-Number(!!a.rank)

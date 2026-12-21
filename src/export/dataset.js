@@ -32,7 +32,7 @@ export function snapshot({state:s,I18N,GeoTaxonomy,profiles}) {
   const id=field('city_id',city[1],'Urban centre identifier, shared by GHS-WUP and WUP where applicable.');
   const name=str('name',t('out.name'),'Display name in the interface language, with fallback.');
   const iso=str('group_iso3',city[4],'Website grouping. HKG, MAC and TWN are grouped under CHN.');
-  const rank=field('rank',city[0],'Displayed rank before text search. Ties share rank at six decimal places.');
+  const rank=field('rank',city[0],'Rank in the selected population and geographic scope before text search. Blank outside that scope. Ties share rank at six decimal places.');
   const score=field('score',city[7],'Score with selected settings.','points');
   const method=[str('mode',city[5],'thermal, travel or livable'),str('method',city[6],'comfort or windows, ignored for thermal')];
   const scores=[

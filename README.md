@@ -42,6 +42,21 @@ python preview.py
 Open http://127.0.0.1:8771/ in your browser. All assets are same-origin.
 The production website runs on DigitalOcean, independent of GitHub Pages.
 
+## Browser regression tests
+
+After installing the data, run the optional desktop and touch tests in a Python
+environment with Playwright. The test starts a temporary loopback server and an
+isolated headless browser. It checks city search, filtered ranks, comparison CSV
+downloads, shared links, unit changes, weekly playback and Arabic slider layout.
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python verify_browser.py
+```
+
+Set `COMFORT_CHROMIUM` to use a specific Chromium executable.
+
 ## Interpretation
 
 The ranking describes modelled outdoor conditions. The same place can score

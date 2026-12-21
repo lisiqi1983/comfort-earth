@@ -223,6 +223,7 @@
   "dna.labelCore": "{city} · Cœur Top 30%",
   "dna.labelCity": "{city} · Métropole",
   "dna.labelZone": "{city} · Zone ({pct}%)",
+  "dna.outsideRank": "{country} · Hors du classement actuel",
   "dna.subRank": "{country} · Rang #{rank}",
   "dna.subZoneRank": "Rang #{rank} · {tag}",
   "dna.zoneCore": "★ Cœur Top 30%",

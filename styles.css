@@ -66,10 +66,10 @@ header {
 }
 .lang-select:hover, .lang-select:focus { border-color: rgba(110, 240, 200, 0.55); }
 .lang-select option { background: #0b1c2a; color: #e8f4fa; }
-[data-lang-dir="rtl"] .dock-body,
-[data-lang-dir="rtl"] .rank-body,
-[data-lang-dir="rtl"] #dnaCard,
-[data-lang-dir="rtl"] #methodDialog { direction: rtl; text-align: right; }
+html[dir="rtl"] .dock-body,
+html[dir="rtl"] .rank-body,
+html[dir="rtl"] #dnaCard,
+html[dir="rtl"] #methodDialog { direction: rtl; text-align: right; }
 
 /* Full-bleed Stage */
 #stage { position: relative; width: 100%; height: calc(100dvh - 54px); overflow: hidden; background: radial-gradient(ellipse at 50% 48%, #0e2438 0%, #050d18 62%, #02060d 100%); --hud-bottom-h: 44px; --hud-top-h: 0px; }
@@ -756,15 +756,15 @@ dialog b { color: var(--jade); }
   background: rgba(24, 92, 74, 0.34); color: #a7f3d0; font-weight: 650;
 }
 
-[data-lang-dir="rtl"] #compareDialog { direction: rtl; text-align: right; }
-[data-lang-dir="rtl"] .cmp-table thead th:first-child,
-[data-lang-dir="rtl"] .cmp-table tbody th { text-align: right; right: 0; left: auto; }
-[data-lang-dir="rtl"] .cmp-insight-card { border-left: 1px solid rgba(96, 148, 178, 0.22); border-right: 3px solid var(--cmp-c, var(--jade)); }
-[data-lang-dir="rtl"] .cmp-search-drop { right: auto; left: 0; }
-[data-lang-dir="rtl"] .cmp-drop-row { text-align: right; }
-[data-lang-dir="rtl"] .r-score { text-align: left; }
-[data-lang-dir="rtl"] .r-row.selected { box-shadow: inset -3px 0 var(--jade); }
-[data-lang-dir="rtl"] .dna-loss-leg span i { margin-right: 0; margin-left: 3px; }
+html[dir="rtl"] #compareDialog { direction: rtl; text-align: right; }
+html[dir="rtl"] .cmp-table thead th:first-child,
+html[dir="rtl"] .cmp-table tbody th { text-align: right; right: 0; left: auto; }
+html[dir="rtl"] .cmp-insight-card { border-left: 1px solid rgba(96, 148, 178, 0.22); border-right: 3px solid var(--cmp-c, var(--jade)); }
+html[dir="rtl"] .cmp-search-drop { right: auto; left: 0; }
+html[dir="rtl"] .cmp-drop-row { text-align: right; }
+html[dir="rtl"] .r-score { text-align: left; }
+html[dir="rtl"] .r-row.selected { box-shadow: inset -3px 0 var(--jade); }
+html[dir="rtl"] .dna-loss-leg span i { margin-right: 0; margin-left: 3px; }
 @media (max-width: 900px) {
   .cmp-charts-grid, .cmp-utci-layout { grid-template-columns: 1fr; }
   .cmp-search-wrap { width: 100%; }

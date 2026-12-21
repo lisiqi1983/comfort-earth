@@ -1,5 +1,5 @@
 import {countEvent} from '../metrics.js';
-import {findCities} from './centres.js';
+import {cityMatcher,findCities} from './centres.js';
 const $ = id => document.getElementById(id);
 const narrow = matchMedia('(max-width: 1000px), (max-height: 560px)');
 const paths = {
@@ -42,7 +42,8 @@ const keys='map board prefs compare more filters search loading updating year co
 export function viewportInsets(){
   if(narrow.matches) return {leftPad:6,rightPad:6};
   return {
-    leftPad:$('leftDock').classList.contains('collapsed') ? 14 : $('leftDock').offsetWidth+27,
+    leftPad:!$('dnaCard').hidden ? $('dnaCard').offsetWidth+27 :
+      $('leftDock').classList.contains('collapsed') ? 14 : $('leftDock').offsetWidth+27,
     rightPad:$('rightDock').classList.contains('collapsed') ? 14 : $('rightDock').offsetWidth+27,
   };
 }
@@ -75,7 +76,6 @@ export function installExplorer(app,I,places,selectGaz){
     $('brandHome').title=ui.world;
     if (ready) {
       refresh();
-      if (!suggestions.hidden) suggest();
     }
   }
   language();
@@ -109,19 +109,19 @@ export function installExplorer(app,I,places,selectGaz){
       const dock=$(name==='prefs'?'leftDock':'rightDock');
       dock.classList.remove('collapsed');
     }
-    if(name==='detail') {
-      $('dnaCard').scrollTop=0;
-      if(s.selectedCity && s.probe?.zoneIdx == null) {
-        const selectedId=s.selectedCity.city.id;
-        recent=[selectedId,...recent.filter(i=>i!==selectedId)].slice(0,4);
-        try{localStorage.setItem(recentKey,JSON.stringify(recent))}catch{}
-      }
-    }
+    if(name==='detail') $('dnaCard').scrollTop=0;
     if(name==='compare'){body.dataset.sheet='map';$('backdrop').hidden=true;app.cityCompare?.openModal();}
     overlay.invalidateLayout();g.requestRender();
   }
+  document.addEventListener('earth:city',({detail:id})=>{
+    recent=[id,...recent.filter(i=>i!==id)].slice(0,4);
+    try{localStorage.setItem(recentKey,JSON.stringify(recent))}catch{}
+  });
   document.addEventListener('earth:detail',()=>panel('detail'));
-  $('dnaClose').addEventListener('click',()=>{body.dataset.sheet='map';$('backdrop').hidden=true;markMap()});
+  $('dnaClose').addEventListener('click',()=>{
+    body.dataset.sheet='map';$('backdrop').hidden=true;markMap();
+    overlay.invalidateLayout();g.requestRender();
+  });
   function markMap(){els('#mobileNav button').forEach(b=>b.setAttribute('aria-current',b.dataset.open==='map'?'page':'false'))}
   $('compareDialog').addEventListener('close',markMap);
   $('backdrop').onclick=()=>panel('map');
@@ -167,7 +167,7 @@ export function installExplorer(app,I,places,selectGaz){
   function row(r, index, small=false) {
     const b=node('button',small?'topCity':'searchResult'), c=r.city || r;
     b.type='button';
-    if(!small){b.id='result-'+index;b.setAttribute('role','option');}
+    if(!small){b.id='result-'+index;b.tabIndex=-1;b.setAttribute('role','option');}
     if(small)b.append(node('span','placeNo',r._scopedRank || r.rank));
     else {const ic=node('span','spot');ic.innerHTML=glyph('pin');b.append(ic);}
     const label=node('span','where');
@@ -182,7 +182,7 @@ export function installExplorer(app,I,places,selectGaz){
     return b;
   }
   function suggest(){
-    const q=finder.value.trim().toLocaleLowerCase();
+    const q=I.searchKey(finder.value);
     $('clearFind').hidden=!finder.value;
     suggestions.replaceChildren();
     finder.removeAttribute('aria-activedescendant');
@@ -192,9 +192,19 @@ export function installExplorer(app,I,places,selectGaz){
     else if(!q){
       const history=recent.map(id=>s.rankedById.get(id)).filter(Boolean);
       if(history.length) {add(ui.recent);history.forEach((x,i)=>suggestions.append(row(x,i)));}
-      add(I.t('right.title.'+s.params.mode));s.ranked.slice(0,4).forEach((x,i)=>suggestions.append(row(x,i+history.length)));
+      const top=(s.scopedCities || s.ranked).slice(0,8)
+        .filter(r=>!recent.includes(r.city.id)).slice(0,4);
+      if(top.length) add(I.t('right.title.'+s.params.mode));
+      top.forEach((x,i)=>suggestions.append(row(x,i+history.length)));
     } else {
       const results = findCities(s,I,q).map(({city,rank})=>rank || city);
+      if(!results.length){
+        const {matches}=cityMatcher(I,q);
+        for(const {city} of overlay.gazetteerEntries || []){
+          if(city && !s.byAlias.has(city.id) && matches(city)) results.push(city);
+          if(results.length===12) break;
+        }
+      }
       if(!results.length)add(ui.none);
       results.forEach((r,i)=>suggestions.append(row(r,i)));
     }
@@ -204,7 +214,6 @@ export function installExplorer(app,I,places,selectGaz){
   finder.onkeydown=e=>{
     if(e.isComposing)return;
     const results=els('#suggestions button');
-    if(e.key==='Escape'){closeFinder();finder.blur();}
     if(e.key==='Enter'){e.preventDefault();results[Math.max(0,focusIndex)]?.click();}
     if(['ArrowDown','ArrowUp'].includes(e.key)&&results.length) {
       e.preventDefault();
@@ -215,11 +224,26 @@ export function installExplorer(app,I,places,selectGaz){
     }
   };
   $('clearFind').onclick=()=>{finder.value='';finder.focus();suggest()};
-  document.addEventListener('pointerdown',e=>{if(!e.target.closest('.finder'))closeFinder()},true);
+  for(const type of ['pointerdown','focusin']){
+    document.addEventListener(type,e=>{
+      if(!suggestions.hidden&&!e.target.closest('.finder'))closeFinder();
+    },true);
+  }
+  finder.closest('.finder').addEventListener('focusout',e=>{
+    if(e.relatedTarget && !e.relatedTarget.closest('.finder'))closeFinder();
+  });
   document.addEventListener('keydown',e=>{
-    if(document.querySelector('dialog[open]'))return;
-    if(e.key==='/'&&!e.target.closest('input,select,textarea')){e.preventDefault();e.stopImmediatePropagation();panel('map');finder.focus();}
-    if(e.key==='Escape' && (sheet()!=='map'||!suggestions.hidden)){e.stopImmediatePropagation();closeFinder();finder.blur();panel('map');}
+    if(e.isComposing || e.defaultPrevented || document.querySelector('dialog[open]'))return;
+    if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest('input,select,textarea,[contenteditable]')){
+      e.preventDefault();
+      if(narrow.matches)panel('map');
+      finder.focus();
+    }
+    if(e.key==='Escape' && !suggestions.hidden){
+      e.preventDefault();closeFinder();finder.blur();
+    }else if(e.key==='Escape' && sheet()!=='map'){
+      e.preventDefault();panel('map');
+    }
   },true);
   function updateCount(){
     const v=s.compareList.length;
@@ -228,7 +252,8 @@ export function installExplorer(app,I,places,selectGaz){
   new MutationObserver(updateCount).observe($('compareCountBadge'),{childList:true,characterData:true,subtree:true});
   function refresh(){
     if (!s.ranked.length)return;
-    if(!ready){ready=true;$('waiting').hidden=true;body.classList.add('loaded');countEvent('ready');if(document.activeElement===finder)suggest();}
+    if(!ready){ready=true;$('waiting').hidden=true;body.classList.add('loaded');countEvent('ready');}
+    if(!suggestions.hidden && !s.ranksPending) suggest();
     const p=s.params;
     tag.textContent=ui.climate+'  '+$('selYears').value.replace('-','–');
     const countries=s.rankView==='countries';
@@ -270,7 +295,8 @@ export function installExplorer(app,I,places,selectGaz){
     const {entry,row,col,gazCity,zoneIdx,clickLatLon}=s.probe || {};
     const fields={v:1,id:entry?.city?.id??gazCity?.id,row,col,zone:zoneIdx,lat:clickLatLon?.[0],lon:clickLatLon?.[1],
       rule:s.cityRule,scope:s.scope,sort:s.sortDir,region:s.geoRegion,country:s.geoCountry,week:s.weeklyMode?s.currentWeek:null};
-    for(const k of Object.keys(defaults))if(s.params[k]!==defaults[k])fields[k]=s.params[k];
+    const params = s.weeklyMode ? {...s.params,...s._preWeeklyRange} : s.params;
+    for(const k of Object.keys(defaults))if(params[k]!==defaults[k])fields[k]=params[k];
     url.hash=new URLSearchParams(Object.entries(fields).filter(([k,v])=>v!=null));
     try{await navigator.clipboard.writeText(url.href);notify(ui.copied)}catch{prompt(ui.share,url.href)}
   };

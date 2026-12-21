@@ -220,6 +220,7 @@
   "dna.labelCore": "{city} · Top-30% Core",
   "dna.labelCity": "{city} · Metro",
   "dna.labelZone": "{city} · Zone ({pct}%)",
+  "dna.outsideRank": "{country} · Outside current ranking",
   "dna.subRank": "{country} · Rank #{rank}",
   "dna.subZoneRank": "Rank #{rank} · {tag}",
   "dna.zoneCore": "★ Top-30% Pop Core",

@@ -269,10 +269,10 @@ export class GlobeEngine3D {
     this.onClimateTextureUpdated();
   }
 
-  isLatLonInViewport(latDeg, lonDeg, marginPx = 8) {
+  isLatLonInViewport(latDeg, lonDeg, marginPx = 8, insets = null) {
     const pt = this.camera.projectPoint(latDeg, lonDeg, 0);
     if (!pt) return false;
-    const insets = this.callbacks.getViewportInsets?.(this.W, this.H) || { leftPad: 12, rightPad: 12 };
+    insets ??= this.callbacks.getViewportInsets?.(this.W, this.H) || { leftPad: 12, rightPad: 12 };
     return (
       pt[0] >= insets.leftPad - marginPx &&
       pt[0] <= this.W - insets.rightPad + marginPx &&

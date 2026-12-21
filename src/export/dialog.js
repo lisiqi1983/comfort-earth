@@ -34,11 +34,11 @@ export function installExport({state,I18N,GeoTaxonomy,comfort,prepare}) {
     const title=controller?t('cmp.title'):t('view.'+view);
     $('exportScope').textContent=title+' · '+n.toLocaleString(I18N.getLang())+' '+t('out.rows');
     const p=state.params;
-    const years=!state.weeklyMode && p.mode==='thermal' && (p.end-p.start+12)%12===11?p.years:'2006-2025';
+    const years=$('selYears').value;
     const period=state.weeklyMode?t('week.clockBadge',{w:state.currentWeek}):
       [I18N.monthShort(p.start),...(p.start===p.end?[]:[I18N.monthShort(p.end)])].join(' – ');
     $('exportContext').textContent=[years,period,t('mode.'+p.mode),t('rule.'+state.cityRule),
-      p.loC+'–'+p.hiC+' °C'].join(' · ');
+      $('bandReadout').textContent].join(' · ');
     $('exportZipHint').textContent=t('out.zipHint')+' · '+t(controller?'out.monthly':'out.zones');
     $('exportTerms').open=false;
     const id=++session;
@@ -67,7 +67,7 @@ export function installExport({state,I18N,GeoTaxonomy,comfort,prepare}) {
       const link=document.createElement('a');
       const period=m.week?'w'+m.week:'m'+p.start+'-'+p.end;
       const file=['comfort-earth','v'+m.data_version,m.view,p.mode,p.method,m.climate_years,period,
-        p.loC+'_'+p.hiC+'C',m.city_rule,m.record_count].join('-');
+        Number(p.loC.toFixed(2))+'_'+Number(p.hiC.toFixed(2))+'C',m.city_rule,m.record_count].join('-');
       link.href=URL.createObjectURL(blob);
       link.download=file+(book?'.xlsx':gfz?'-GridFurl.zip':'.zip');
       dialog.append(link);

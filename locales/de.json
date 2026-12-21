@@ -223,6 +223,7 @@
   "dna.labelCore": "{city} · Top-30%-Kern",
   "dna.labelCity": "{city} · Stadtgebiet",
   "dna.labelZone": "{city} · Zone ({pct}%)",
+  "dna.outsideRank": "{country} · Nicht in der aktuellen Rangliste",
   "dna.subRank": "{country} · Rang #{rank}",
   "dna.subZoneRank": "Rang #{rank} · {tag}",
   "dna.zoneCore": "★ Top-30%-Kernzone",

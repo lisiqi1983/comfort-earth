@@ -184,7 +184,7 @@ import { fetchGunzipJson } from '../data/shard_cache.js';
     if (typeof document === 'undefined') return;
     const meta = LANG_META[lang] || { dir: 'ltr' };
     document.documentElement.lang = lang;
-    document.documentElement.dataset.langDir = meta.dir;
+    document.documentElement.dir = meta.dir;
     if (updateTitle && (uiDicts.has(lang) || uiDicts.has('en'))) {
       document.title = t('page.title');
     }
@@ -326,7 +326,7 @@ import { fetchGunzipJson } from '../data/shard_cache.js';
       s = s.replace(/都会区$/, '').trim();
     } else if (lang === 'zh-Hant') {
       s = s.replace(/都會區$/, '').trim();
-    } else if (lang === 'en' || lang === 'es') {
+    } else {
       s = s
         .replace(/\s+(?:Autonomous\s+)?Prefecture$/i, '')
         .replace(/\s+Municipality$/i, '')
@@ -435,7 +435,9 @@ import { fetchGunzipJson } from '../data/shard_cache.js';
   // Keep indexing separate from presentation. Searching by pinyin, either
   // Chinese script or the original source name never changes the label.
   function searchKey(text) {
-    const key = fold(String(text).trim()).replace(/[’']/g, '');
+    // Normalize only the lookup key. Keep the original spelling for display.
+    const key = fold(String(text).trim()).replace(/[’']/g, '')
+      .replace(/[\u0640\u064b-\u065f\u0670]/g,'').replace(/ة/g,'ه').replace(/ى/g,'ي');
     return key.replace(/[\u3400-\u9fff]/g, ch => hanSearch.get(ch) || ch);
   }
 
@@ -465,10 +467,11 @@ import { fetchGunzipJson } from '../data/shard_cache.js';
       curPatch, c.aliasName, c.szh, c.sen, c.ses, c.zh, c.en, c.es,
       c.iso3, c.country_zh, c.country_en, co?.['zh-Hans'], co?.en, co?.es,
       countryName(c),
-    ].filter(Boolean).join(' ').toLowerCase();
-    if (c.iso3 === 'CHN' && c.sen) blob += ' ' + fold(c.sen).replace(/[\s'’-]/g, '');
+    ].filter(Boolean).join('\0').toLowerCase();
+    if (c.iso3 === 'CHN' && c.sen) blob += '\0' + fold(c.sen).replace(/[\s'’-]/g, '');
+    if (curPatch && /[\u0600-\u06ff]/.test(curPatch)) blob += '\0' + curPatch.replace(/\s+/g,'');
     const normalized = searchKey(blob);
-    if (normalized !== blob) blob += ' ' + normalized;
+    if (normalized !== blob) blob += '\0' + normalized;
     searchBlobCache.set(c, blob);
     return blob;
   }

@@ -223,6 +223,7 @@
   "dna.labelCore": "{city} · 上位30%中核",
   "dna.labelCity": "{city} · 都市圏",
   "dna.labelZone": "{city} · 区画 ({pct}%)",
+  "dna.outsideRank": "{country} · 現在のランキング対象外",
   "dna.subRank": "{country} · 現在 #{rank}位",
   "dna.subZoneRank": "#{rank}位 · {tag}",
   "dna.zoneCore": "★ 上位30%人口中核",

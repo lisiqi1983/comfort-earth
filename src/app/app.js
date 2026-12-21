@@ -2,7 +2,7 @@ import {installExport} from '../export/dialog.js';
 import {rankingProgress} from './progress.js';
 import {ClimateSource,loadProjection} from '../data/climate_source.js';
 import {TiledCdf} from '../../grid/tiled_cdf.mjs';
-import {centres,scopeOptions,subset,cityIndex} from './centres.js';
+import {centres,scopeOptions,subset,cityIndex,cityMatcher} from './centres.js';
 import {shareLabels} from './percentages.js';
 import {fetchPointSeries} from '../data/rhythm.js';
 import {installExplorer, viewportInsets} from './explorer.js';
@@ -171,12 +171,14 @@ export function initEarthApp(deps) {
       if (cam.dist < .18 && !engine3d.camera.isMoving()) loadDetailVectors();
       overlay.draw();
       state.lastTileCount = tileCount;
-      if (state.viewportOnly && cam) {
-        const key = `${cam.lat.toFixed(2)}|${cam.lon.toFixed(2)}|${cam.dist.toFixed(4)}`;
+      if (state.viewportOnly && cam && !$('exportDialog').open) {
+        const {leftPad,rightPad} = viewportInsets();
+        const key = [cam.lat,cam.lon,cam.dist,cam.pitch,engine3d.heading,
+          engine3d.W,engine3d.H,leftPad,rightPad].join('|');
         if (key !== state.lastVpCamKey) {
           state.lastVpCamKey = key;
           clearTimeout(state._vpTimer);
-          state._vpTimer = setTimeout(() => applyCityFilter(), 180);
+          state._vpTimer = setTimeout(() => { if (state.viewportOnly) applyCityFilter(); }, 180);
         }
       }
     },
@@ -432,28 +434,26 @@ export function initEarthApp(deps) {
     const p = state.params;
     const isF = p.unit === 'F';
     const rLo = $('rangeLow'), rHi = $('rangeHigh');
-    if (isF) {
-      rLo.min = 43; rLo.max = 86; rLo.step = 1;
-      rHi.min = 43; rHi.max = 86; rHi.step = 1;
-      const loF = clamp(Math.round(cToF(p.loC)), 43, 72);
-      const hiF = clamp(Math.round(cToF(p.hiC)), 64, 86);
-      rLo.value = loF;
-      rHi.value = hiF;
-      $('bandReadout').textContent = `${loF}–${hiF} °F`;
-    } else {
-      rLo.min = 6; rLo.max = 30; rLo.step = 0.5;
-      rHi.min = 6; rHi.max = 30; rHi.step = 0.5;
-      const loC = clamp(Math.round(p.loC * 2) / 2, 6, 22);
-      const hiC = clamp(Math.round(p.hiC * 2) / 2, 18, 30);
-      rLo.value = loC;
-      rHi.value = hiC;
-      $('bandReadout').textContent = `${loC}–${hiC} °C`;
+    const lo = isF ? cToF(p.loC) : p.loC;
+    const hi = isF ? cToF(p.hiC) : p.hiC;
+    for (const range of [rLo,rHi]) {
+      range.min = isF ? 43 : 6;
+      range.max = isF ? 86 : 30;
+      range.step = isF ? 1 : 0.5;
     }
+    // Native thumbs snap to their step. Changing display units must never
+    // round the scoring inputs, including the endpoint the user did not move.
+    rLo.value = lo;
+    rHi.value = hi;
+    const label = value => Number(value.toFixed(1));
+    rLo.setAttribute('aria-valuetext', label(lo) + ' °' + p.unit);
+    rHi.setAttribute('aria-valuetext', label(hi) + ' °' + p.unit);
+    $('bandReadout').textContent = label(lo) + '–' + label(hi) + ' °' + p.unit;
     const minAll = Number(rLo.min), maxAll = Number(rHi.max);
     const span = Math.max(1e-6, maxAll - minAll);
     const fracL = clamp((Number(rLo.value) - minAll) / span, 0, 1);
     const fracR = clamp((Number(rHi.value) - minAll) / span, 0, 1);
-    $('bandFill').style.left = `calc(7.5px + (100% - 15px) * ${fracL.toFixed(5)})`;
+    $('bandFill').style.insetInlineStart = `calc(7.5px + (100% - 15px) * ${fracL.toFixed(5)})`;
     $('bandFill').style.width = `calc((100% - 15px) * ${Math.max(0, fracR - fracL).toFixed(5)})`;
     rLo.style.zIndex = Number(rLo.value) > (minAll + maxAll) * 0.5 ? '4' : '3';
     rHi.style.zIndex = '3';
@@ -525,8 +525,7 @@ export function initEarthApp(deps) {
     $('toggleLeft').textContent = t($('leftDock').classList.contains('collapsed') ? 'btn.expand' : 'btn.collapse');
     $('toggleRight').textContent = t($('rightDock').classList.contains('collapsed') ? 'btn.expand' : 'btn.collapse');
     $('btnPlayMonths').textContent = t(state.animPlaying ? 'btn.pauseSeasons' : 'btn.playSeasons');
-    $('btnWeekPlay').textContent = state.animPlaying ? '⏸' : '▶';
-    $('btnWeekPlay').title = t(state.animPlaying ? 'week.pauseTitle' : 'week.playTitle');
+    syncWeekButton();
     if ($('btnWeekSpeed')) $('btnWeekSpeed').textContent = `${state.weekSpeed}×`;
     if (state.weeklyMode) $('weekLabel').textContent = formatWeekLabel(state.currentWeek);
     updateSeasonClock(state.currentWeek);
@@ -569,6 +568,7 @@ export function initEarthApp(deps) {
         progress.cancel();
         state._gpuFastDragActive = false;
         if (state.animPlaying) stopSeasonPlayback(true);
+        if (cityCompare?.isOpen()) cityCompare.closeModal();
         document.dispatchEvent(new CustomEvent('earth:error', {
           detail: {retry: state.ranked.length ? () => recomputeAll() : null},
         }));
@@ -628,18 +628,25 @@ export function initEarthApp(deps) {
   }
   function setRanksPending(pending) {
     state.ranksPending = pending;
+    if (pending && cityCompare?.isOpen() && !state.animPlaying) cityCompare.renderModal();
     updateExportState();
     $('btnCmpExport').disabled = pending || state._gpuFastDragActive || !state.compareList.length;
   }
   function watchLoading(seq) {
-    setRanksPending(true);
     const waiting = $('waiting');
     if (waiting.querySelector('.retryAction')) waiting.hidden = true;
     const delay=state.weeklyMode || state._gpuFastDragActive ? 220 : 75;
     progress.start(seq,delay);
+    setRanksPending(true);
   }
 
   async function applyWeeklyFrame(week, opts = null) {
+    // A weekly frame supersedes any queued preview, including its settle timer.
+    cancelAnimationFrame(_fastRecomputeRaf);
+    _fastRecomputeRaf = 0;
+    clearTimeout(state._settleTimer);
+    state._settleTimer = 0;
+    state._gpuFastDragActive = false;
     const mySeq = ++state.computeSeq;
     const p = state.params;
     const w = clamp(Math.round(week), 1, 52);
@@ -824,29 +831,24 @@ export function initEarthApp(deps) {
     engine3d.altExponent = p.altExp;
     engine3d.altStartM = p.altStartM;
 
-    const canGpu = p.toughWeight <= 0 && syncGpuTextures(comfort.activeCdf, comfort.activeWin, comfort.activeComf, comfort.outBandLattice, p.mode !== 'thermal');
+    // Settled scores already need the exact CPU grid for probes and export.
+    // Unpacking all the same tiles again for a GPU preview stalls a period change.
+    const canGpu = fastDrag && p.toughWeight <= 0 && syncGpuTextures(comfort.activeCdf, comfort.activeWin, comfort.activeComf, comfort.outBandLattice, p.mode !== 'thermal');
     const gpuRes = canGpu ? engine3d.computeClimateGPU(comfort.getGpuComputePayload(p, { skipAltitude: altPixelOn })) : { ok: false, ms: 0 };
 
-    if ((!gpuRes.ok || !fastDrag) && comfort.activeCdf?.profile) {
+    if (!gpuRes.ok && comfort.activeCdf?.profile) {
       const plan=comfort.quarterPlan(p);
       const start=p.mode==='livable' && p.toughWeight>0 ? .67 : .25;
       const current=()=>mySeq===state.computeSeq;
       if (!await comfort.activeCdf.score(plan.vectors.penVec,f=>advanceProgress(mySeq,start+(.86-start)*f),current) || !current()) return;
     }
     if (gpuRes.ok) {
-      if (!fastDrag) {
-        // Synchronize high-precision 0.25-deg CPU array on settle without re-uploading texture
-        comfort.computeGlobalGrid(p, { skipTexture: true });
-        state._gpuFastDragActive = false;
-      }
-      state.gridStats.gridMs = fastDrag ? gpuRes.ms : (performance.now() - tGpu0);
+      state.gridStats.gridMs = gpuRes.ms;
     } else {
       state._gpuFastDragActive = false;
-      const gRes = comfort.computeGlobalGrid(p, { skipAltitudeInTexture: altPixelOn });
-      state.gridStats.gridMs = gRes.ms;
+      comfort.computeGlobalGrid(p, { skipAltitudeInTexture: altPixelOn });
+      state.gridStats.gridMs = performance.now() - tGpu0;
       engine3d.updateClimateTexture(comfort.texRGBA);
-    }
-    if (!gpuRes.ok || !fastDrag) {
       overlay.setClimateScoreGrid(comfort.gridScores, comfort.landMask025);
     }
 
@@ -859,15 +861,15 @@ export function initEarthApp(deps) {
     progress.finish(mySeq);
   }
 
-  function searchGazetteerFallback(q) {
+  function searchGazetteerFallback(matchesCity) {
     const entries = overlay.gazetteerEntries || [];
-    if (!q || !entries.length) return [];
+    if (!entries.length) return [];
     const seen = new Set();
     const matches = [];
     for (let i = 0; i < entries.length; i++) {
       const c = entries[i].city;
       if (!c || !Number.isFinite(c.lat) || !Number.isFinite(c.lon)) continue;
-      if (!I18N.citySearchBlob(c).includes(q)) continue;
+      if (!matchesCity(c)) continue;
       const nameKey = `${(c.iso3 || '').toUpperCase()}:${I18N.cityName(c).trim().toLowerCase()}`;
       if (seen.has(nameKey)) continue;
       seen.add(nameKey);
@@ -879,10 +881,12 @@ export function initEarthApp(deps) {
   }
 
   function applyCityFilter(resetScroll = true) {
-    const q = I18N.searchKey(state.search);
+    const {q,matches} = cityMatcher(I18N,state.search,state.catalogCities);
     const geo = GeoTaxonomy;
     const isGeoFiltered = state.geoRegion !== 'all' || state.geoCountry !== 'all' || state.viewportOnly;
 
+    // Read layout once per pass, not once per projected city.
+    const insets = state.viewportOnly ? viewportInsets() : null;
     const geoAndVp = [];
     for (let i = 0; i < state.ranked.length; i++) {
       const item = state.ranked[i];
@@ -890,12 +894,12 @@ export function initEarthApp(deps) {
       const c = item.city;
       if (state.geoRegion !== 'all' && geo && !geo.matchesGeoFilter(c.iso3, state.geoRegion)) continue;
       if (state.geoCountry !== 'all' && c.iso3 !== state.geoCountry) continue;
-      if (state.viewportOnly && !engine3d.isLatLonInViewport(c.lat, c.lon, 8)) continue;
+      if (state.viewportOnly && !engine3d.isLatLonInViewport(c.lat, c.lon, 8, insets)) continue;
       geoAndVp.push(item);
     }
 
     const filteredCities = q
-      ? geoAndVp.filter((item) => I18N.citySearchBlob(item.city).includes(q))
+      ? geoAndVp.filter(item => matches(item.city))
       : geoAndVp;
 
     // Assign scoped display ranks
@@ -907,17 +911,21 @@ export function initEarthApp(deps) {
     }
     state.scopedCities = geoAndVp;
     state.scopeCount = geoAndVp.length;
+    // A filter/sort change need not recompute the point, charts or climate field.
+    if (state.probe?.entry && !$('dnaCard').hidden) {
+      const {entry,zoneIdx} = state.probe;
+      const current = state.rankedById.get(entry.city.id) || entry;
+      updateDetailRank(current, zoneIdx);
+    }
     state.filtered = filteredCities;
     state.rankedCountries = comfort.rankCountries(geoAndVp, state.sortDir === 'asc');
     state.filteredCountries = q
       ? state.rankedCountries.filter((g) => {
-          const co = I18N.countryName(g.sampleCity).toLowerCase();
-          const best = I18N.citySearchBlob(g.bestCity.city);
-          return co.includes(q) || g.iso3.toLowerCase().includes(q) || best.includes(q);
+          return matches(g.bestCity.city);
         })
       : state.rankedCountries;
 
-    state.gazetteerMatches = (q && filteredCities.length === 0 && state.rankView === 'cities') ? searchGazetteerFallback(q) : [];
+    state.gazetteerMatches = (q && filteredCities.length === 0 && state.rankView === 'cities') ? searchGazetteerFallback(matches) : [];
 
     const mapSubset = (q && filteredCities.length > 0) ? filteredCities : (isGeoFiltered ? geoAndVp : state.ranked);
     overlay.setSearchActive(Boolean(q && filteredCities.length > 0));
@@ -1113,6 +1121,7 @@ export function initEarthApp(deps) {
       });
     }
     state.selectedCity = entry;
+    document.dispatchEvent(new CustomEvent('earth:city',{detail:entry.city.id}));
     state.selectedZoneIdx = entry.bestZone.zi;
     overlay.setSelectedCity(entry, state.selectedZoneIdx);
     renderZoneDrawer(entry);
@@ -1168,6 +1177,16 @@ export function initEarthApp(deps) {
       .join('');
   }
 
+  function updateDetailRank(entry, zoneIdx) {
+    const rank = entry._scopedRank;
+    const zone = zoneIdx == null ? null : entry.scoredZones.find(z => z.zi === zoneIdx);
+    const country = I18N.countryName(entry.city);
+    const tag = zone && t(zone.inTop30 ? 'dna.zoneCore' : 'dna.zoneNonCore');
+    $('dnaSub').textContent = rank == null
+      ? t('dna.outsideRank',{country}) + (tag ? ' · ' + tag : '')
+      : tag ? t('dna.subZoneRank',{rank,tag}) : t('dna.subRank',{country,rank});
+  }
+
   function renderDnaCard(row, col, cityEntry = null, zoneZi = null, gazCity = null, clickLatLon = null, elevOverrideM = null) {
     const zoneObj = cityEntry && zoneZi != null
       ? cityEntry.scoredZones.find((q) => q.zi === zoneZi) || null
@@ -1206,24 +1225,13 @@ export function initEarthApp(deps) {
         city: I18N.cityName(cityEntry.city),
         pct: zoneObj.popPct.toFixed(1),
       });
-      $('dnaSub').textContent = t('dna.subZoneRank', {
-        rank: cityEntry._scopedRank || cityEntry.rank,
-        tag: zoneObj.inTop30 ? t('dna.zoneCore') : t('dna.zoneNonCore'),
-      });
+      updateDetailRank(cityEntry, zoneZi);
     } else if (cityEntry) {
       const useCoreTitle = cityEntry.city.hasZones && cityEntry.scoredZones.length > 1 && state.cityRule === 'top30';
       $('dnaTitle').textContent = t(useCoreTitle ? 'dna.labelCore' : 'dna.labelCity', {
         city: I18N.cityDisplayName(cityEntry.city),
       });
-      $('dnaSub').textContent = (cityEntry._unscoped || !cityEntry._scopedRank)
-        ? t('dna.subGazetteer', {
-            country: I18N.countryName(cityEntry.city),
-            elev: Math.round(cityEntry.diag?.elevM ?? info.elevM),
-          })
-        : t('dna.subRank', {
-            country: I18N.countryName(cityEntry.city),
-            rank: cityEntry._scopedRank || cityEntry.rank,
-          });
+      updateDetailRank(cityEntry, null);
     } else if (gazCity) {
       const gazElev = Math.round(info.elevM);
       $('dnaTitle').textContent = I18N.cityName(gazCity);
@@ -1696,7 +1704,7 @@ export function initEarthApp(deps) {
     const usePointDemScore = state.params.mode !== 'thermal' && state.params.altExp > 0 && Number.isFinite(demElev);
     const sc = usePointDemScore
       ? comfort.scorePointWithElev(row, col, state.params, state.weeklyMode ? state.currentWeek : null, demElev)
-      : comfort.gridScores[row * 1440 + col];
+      : state._gpuFastDragActive ? scoreLatLonFast(lat, lon) : comfort.gridScores[row * 1440 + col];
     const scOk = Number.isFinite(sc);
     const textColFn = scoreToTextCss || scoreToCss;
     const colCss = scOk ? textColFn(sc) : '#9bb4c7';
@@ -1785,9 +1793,7 @@ export function initEarthApp(deps) {
     // (d) Raw (lat, lon) coordinate DNA inspection fallback
     const { row, col, isLand } = nearestGridLand(lat, lon);
     if (!isLand) {
-      $('dnaCard').hidden = true;
-      overlay.setProbe(null);
-      overlay.draw();
+      $('dnaClose').click();
       return;
     }
     state.selectedCity = null;
@@ -1826,16 +1832,18 @@ export function initEarthApp(deps) {
       btn.classList.remove('on');
       btn.textContent = t('btn.playSeasons');
     }
-    const wbtn = $('btnWeekPlay');
-    if (wbtn) {
-      wbtn.textContent = '▶';
-      wbtn.title = t('week.playTitle');
-    }
+    syncWeekButton();
+  }
+
+  function syncWeekButton() {
+    const button = $('btnWeekPlay');
+    button.textContent = state.animPlaying ? '⏸' : '▶';
+    button.title = t(state.animPlaying ? 'week.pauseTitle' : 'week.playTitle');
+    button.setAttribute('aria-label', button.title);
   }
 
   function startWeeklyPlayback(startWeek = null) {
     const wasWeekly = state.weeklyMode;
-    clearTimeout(state._settleTimer);
     if (!wasWeekly) {
       state._preWeeklyRange = { start: state.params.start, end: state.params.end };
     }
@@ -1848,11 +1856,7 @@ export function initEarthApp(deps) {
       btn.classList.add('on');
       btn.textContent = t('btn.pauseSeasons');
     }
-    const wbtn = $('btnWeekPlay');
-    if (wbtn) {
-      wbtn.textContent = '⏸';
-      wbtn.title = t('week.pauseTitle');
-    }
+    syncWeekButton();
     $('weekBar').hidden = false;
     $('stage')?.classList.add('week-open');
 
@@ -2074,9 +2078,11 @@ export function initEarthApp(deps) {
     $('btnSortDir').textContent = t(state.sortDir === 'asc' ? 'btn.sortAsc' : 'btn.sortDesc');
     clearActivePresets();
     syncSlidersUI();
-    return async () => {
-      if (validNumber('week',1,52) && !await applyWeeklyFrame(+args.get('week'))) return;
-      const city = state.catalogById.get(Number(args.get('id')));
+    const week = validNumber('week',1,52) ? Math.round(+args.get('week')) : null;
+    function restoreLocation() {
+      const id = Number(args.get('id'));
+      const city = state.catalogById.get(id) ||
+        (id < 0 && overlay.gazetteerEntries?.find(e => e.city.id === id)?.city);
       if (city) {
         selectGazetteerCity(city,true);
         const zone = state.selectedCity?.scoredZones.find(z=>String(z.zi)===args.get('zone'));
@@ -2090,7 +2096,8 @@ export function initEarthApp(deps) {
         renderDnaCard(row,col,null,null,null,[lat,lon]);
         engine3d.flyTo(lat,lon,.22,18,engine3d.heading,780);
       }
-    };
+    }
+    return {week,restoreLocation};
   }
 
   function selectCountry(group) {
@@ -2110,8 +2117,17 @@ export function initEarthApp(deps) {
     engine3d.basemapMode = 2; $("selBasemap").value="2";
     const openExport=installExport({state,I18N,GeoTaxonomy,comfort,prepare(){
       if (state.animPlaying) stopSeasonPlayback(true);
+      if (state.viewportOnly) {
+        clearTimeout(state._vpTimer);
+        engine3d.camera.stopMotion();
+        applyCityFilter(false);
+        if (cityCompare?.isOpen()) cityCompare.refresh();
+      }
       if (state.weeklyMode && state.liteRanks) refreshRanks(state.currentWeek,false,false);
     }});
+    $('exportDialog').addEventListener('close',()=>{
+      if (state.viewportOnly) engine3d.requestRender();
+    });
     if (CityCompareController) {
       cityCompare = new CityCompareController({
         openExport,
@@ -2254,6 +2270,7 @@ export function initEarthApp(deps) {
     document.querySelectorAll('[data-unit]').forEach((btn) => {
       btn.onclick = () => {
         state.params.unit = btn.dataset.unit;
+        document.dispatchEvent(new Event('earth:ranks'));
         document.querySelectorAll('[data-unit]').forEach((b) => b.classList.toggle('on', b === btn));
         syncSlidersUI();
         if (state.probe && !$('dnaCard').hidden) {
@@ -2269,20 +2286,17 @@ export function initEarthApp(deps) {
       const loMin = isF ? 43 : 6, loMax = isF ? 72 : 22;
       const hiMin = isF ? 64 : 18, hiMax = isF ? 86 : 30;
       const gap = isF ? 5 : 3;
-      const movingLo = (e && e.target === $('rangeLow')) || document.activeElement === $('rangeLow');
-      let lo = clamp(Number($('rangeLow').value), loMin, loMax);
-      let hi = clamp(Number($('rangeHigh').value), hiMin, hiMax);
-      if (hi - lo < gap) {
-        if (movingLo) {
-          lo = Math.min(lo, hi - gap);
-          if (lo < loMin) { lo = loMin; hi = Math.min(hiMax, lo + gap); }
-        } else {
-          hi = Math.max(hi, lo + gap);
-          if (hi > hiMax) { hi = hiMax; lo = Math.max(loMin, hi - gap); }
-        }
+      const step = isF ? 1 : .5;
+      const p = state.params;
+      if (e.target === $('rangeLow')) {
+        const cap = (isF ? cToF(p.hiC) : p.hiC) - gap;
+        const lo = clamp(Number(e.target.value), loMin, Math.min(loMax, Math.floor((cap + 1e-8) / step) * step));
+        p.loC = isF ? fToC(lo) : lo;
+      } else {
+        const floor = (isF ? cToF(p.loC) : p.loC) + gap;
+        const hi = clamp(Number(e.target.value), Math.max(hiMin, Math.ceil((floor - 1e-8) / step) * step), hiMax);
+        p.hiC = isF ? fToC(hi) : hi;
       }
-      state.params.loC = isF ? fToC(lo) : lo;
-      state.params.hiC = isF ? fToC(hi) : hi;
       clearActivePresets();
       syncSlidersUI();
       scheduleFastRecompute();
@@ -2575,7 +2589,7 @@ export function initEarthApp(deps) {
     };
     $('citySearch').oninput = () => { state.search = $('citySearch').value; state.shownLimit = 60; applyCityFilter(true); };
     $('citySearch').onkeydown = (e) => {
-      if (e.key !== 'Enter') return;
+      if (e.isComposing || e.key !== 'Enter') return;
       if (state.rankView === 'countries' && state.filteredCountries.length > 0) {
         selectCountry(state.filteredCountries[0]);
         return;
@@ -2898,9 +2912,14 @@ export function initEarthApp(deps) {
 
     engine3d.ready = true;
     document.body.dataset.ready = 'true';
-    const restore = readBookmark();
-    await recomputeAll();
-    if (restore && !state.ranksPending) await restore();
+    const bookmark = readBookmark();
+    if (bookmark?.week) {
+      syncWeekButton();
+      await applyWeeklyFrame(bookmark.week);
+    } else {
+      await recomputeAll();
+    }
+    if (bookmark && !state.ranksPending) bookmark.restoreLocation();
     await Promise.all([demBaseP, engine3d.satTiles.baseReadyPromise, ...vecBasePromises]);
 
     shardCache.pruneOldVersions?.(manifest.data_version).catch(() => {});

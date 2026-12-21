@@ -1,4 +1,4 @@
-import {findCities,fold} from './centres.js';
+import {cityMatcher,findCities,fold} from './centres.js';
 import {shareLabels} from './percentages.js';
 import {fetchPointSeries} from '../data/rhythm.js';
 /**
@@ -464,8 +464,17 @@ export class CityCompareController {
   closeModal() {
     const dlg = this.$('compareDialog');
     if (dlg?.open) dlg.close();
+  }
+
+  _dismissSearch(clear = false) {
     const drop = this.$('cmpSearchDrop');
-    if (drop) drop.hidden = true;
+    if (drop) {
+      drop.hidden = true;
+      drop.replaceChildren();
+    }
+    if (clear) this.$('cmpSearchInput').value = '';
+    this._lastDropItems = [];
+    this._dropActiveIdx = -1;
   }
 
   async ensureMonthlyReady() {
@@ -495,7 +504,6 @@ export class CityCompareController {
 
     if (item.kind === 'city') {
       let rankedHit = state.rankedById.get(item.city.id) || null;
-      let isInCurrentScope = Boolean(rankedHit);
       let evalEntry = rankedHit;
       if (!evalEntry) {
         const catCity = state.catalogById?.get(item.city.id) || item.city;
@@ -595,7 +603,7 @@ export class CityCompareController {
           country: I18N.countryName(evalEntry.city),
           elevM: Number.isFinite(evalEntry.diag?.elevM) ? evalEntry.diag.elevM : item.elevM,
           score: evalEntry.score,
-          rank: isInCurrentScope ? (evalEntry._scopedRank || evalEntry.rank) : null,
+          rank: rankedHit?._scopedRank ?? null,
           top30Score: evalEntry.top30Score,
           all100Score: evalEntry.all100Score,
           maxZoneScore: evalEntry.maxZoneScore,
@@ -762,10 +770,13 @@ export class CityCompareController {
     if (btnExp) btnExp.disabled = state.ranksPending || state._gpuFastDragActive || state.compareList.length === 0;
     if (btnClr) btnClr.disabled = state.compareList.length === 0;
     const ctxPill = this.$('cmpContextPill');
+    this.$('compareDialog').setAttribute('aria-busy', String(state.ranksPending));
+    if (state.ranksPending) {
+      if (ctxPill) ctxPill.textContent = this.$('busy').querySelector('.progress-label').textContent || '…';
+      return;
+    }
     if (ctxPill) {
-      const bandTxt = p.unit === 'F'
-        ? `${Math.round((p.loC * 9) / 5 + 32)}–${Math.round((p.hiC * 9) / 5 + 32)}°F`
-        : `${Number(p.loC.toFixed(1))}–${Number(p.hiC.toFixed(1))}°C`;
+      const bandTxt = this.$('bandReadout').textContent;
       const periodTxt = state.weeklyMode
         ? this.t('week.clockBadge', { w: state.currentWeek })
         : `${I18N.monthShort(p.start)}–${I18N.monthShort(p.end)}`;
@@ -820,9 +831,7 @@ export class CityCompareController {
     this.$('cmpRetry').hidden=!(loadedMin<12 && Date.now()-(this._failedMonthlyAt[p.mode]||0)<15000);
     const uNote = this.$('cmpUtciNote');
     if (uNote) {
-      const bandTxt = p.unit === 'F'
-        ? `${Math.round((p.loC * 9) / 5 + 32)}–${Math.round((p.hiC * 9) / 5 + 32)}°F`
-        : `${Number(p.loC.toFixed(1))}–${Number(p.hiC.toFixed(1))}°C`;
+      const bandTxt = this.$('bandReadout').textContent;
       uNote.textContent = this.t('cmp.utciBand', { band: bandTxt });
     }
 
@@ -1518,8 +1527,9 @@ export class CityCompareController {
     // Supplement city results only with distinct, unmapped places.
     if (list.length < 12) {
       const seen = new Set(list.map(({city})=>city.iso3+'|'+fold(I18N.cityName(city))));
+      const {matches:matchesCity} = cityMatcher(I18N,q);
       for (const {city} of overlay.gazetteerEntries) {
-        if (!city || state.byAlias.has(city.id) || !I18N.citySearchBlob(city).includes(q)) continue;
+        if (!city || state.byAlias.has(city.id) || !matchesCity(city)) continue;
         const name = I18N.cityName(city), id = city.iso3+'|'+fold(name);
         if (seen.has(id)) continue;
         seen.add(id);
@@ -1697,6 +1707,7 @@ export class CityCompareController {
     const inp = this.$('cmpSearchInput');
     const drop = this.$('cmpSearchDrop');
     if (inp && drop) {
+      this.$('compareDialog').addEventListener('close', () => this._dismissSearch(true));
       inp.addEventListener('input', () => this._renderSearchDropdown());
       inp.addEventListener('focus', () => {
         if (inp.value.trim()) this._renderSearchDropdown();
@@ -1707,10 +1718,7 @@ export class CityCompareController {
           if (!drop.hidden || inp.value) {
             e.preventDefault();
             e.stopPropagation();
-            drop.hidden = true;
-            inp.value = '';
-            this._lastDropItems = [];
-            this._dropActiveIdx = -1;
+            this._dismissSearch(true);
           }
         } else if (e.key === 'ArrowDown' && this._lastDropItems?.length) {
           e.preventDefault();
@@ -1724,10 +1732,7 @@ export class CityCompareController {
           const chosen = this._lastDropItems[pickIdx];
           if (chosen.type === 'city') this.toggleCityById(chosen.id);
           else this.toggleGazetteerCity(chosen.city);
-          inp.value = '';
-          this._lastDropItems = [];
-          this._dropActiveIdx = -1;
-          drop.hidden = true;
+          this._dismissSearch(true);
         }
       });
       drop.addEventListener('click', (e) => {
@@ -1737,11 +1742,10 @@ export class CityCompareController {
         if (!item) return;
         if (item.type === 'city') this.toggleCityById(item.id);
         else this.toggleGazetteerCity(item.city);
-        inp.value = '';
-        drop.hidden = true;
+        this._dismissSearch(true);
       });
       this.$('compareDialog')?.addEventListener('click', (e) => {
-        if (!e.target.closest('.cmp-search-wrap')) drop.hidden = true;
+        if (!drop.hidden && !e.target.closest('.cmp-search-wrap')) this._dismissSearch();
       });
     }
 
