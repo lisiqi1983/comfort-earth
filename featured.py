@@ -116,37 +116,144 @@ def generate(browser, url):
     page = browser.new_page(locale='zh-CN',viewport={'width':480,'height':760})
     page.goto(url+'?lang=zh-Hans',wait_until='domcontentloaded')
     page.wait_for_function("window.__EARTH_V2__?.state.ranked.length===12140 && document.body.classList.contains('loaded')", timeout=90000)
-    rows=page.evaluate("""async ids=>{
-      const a=__EARTH_V2__,s=a.state,I=(await import('./src/app/i18n.js')).EarthI18N;
-      const get=id=>s.rankedById.get(id);
-      const meta=ids.map(id=>{
-        const {city,rank,score}=get(id);
-        return {id,iso3:city.iso3,region:city.continent,zh:I.cityName(city),countryZh:I.countryName(city),rank,score,
-          lat:city.lat,lon:city.lon,pop:Math.round(city.pop_k*1000),months:[]};
+    rows, lists = page.evaluate("""async ids => {
+      const a = __EARTH_V2__, s = a.state, I = (await import('./src/app/i18n.js')).EarthI18N;
+      const get = id => s.rankedById.get(id);
+      const waitSettled = async (pred) => {
+        const deadline = Date.now() + 60000;
+        while (Date.now() < deadline) {
+          if (!s.ranksPending && s.ranked.length === 12140 && (!pred || pred())) return;
+          await new Promise(r => setTimeout(r, 40));
+        }
+        throw Error('Timed out waiting for rankings');
+      };
+      const zhNames = new Map();
+      for (const e of s.ranked) {
+        zhNames.set(e.city.id, { zh: I.cityName(e.city), countryZh: I.countryName(e.city) });
+      }
+      const meta = ids.map(id => {
+        const {city, rank, score} = get(id);
+        const zn = zhNames.get(id);
+        return {
+          id, iso3: city.iso3, region: city.continent, zh: zn.zh, countryZh: zn.countryZh,
+          rank, score, lat: city.lat, lon: city.lon, pop: Math.round(city.pop_k * 1000), months: []
+        };
       });
       await a.applyLanguage('en');
-      for(const item of meta)item.countryEn=I.countryName(get(item.id).city);
-      const change=async params=>{
-        Object.assign(s.params,params);
-        await a.recomputeAll();
-        if(s.ranksPending||s.ranked.length!==12140)throw Error('Incomplete scores');
-      };
-      await change({loC:13,hiC:29.5});
-      for(const x of meta)x.warm=get(x.id).score;
-      for(let m=1;m<=12;m++){
-        await change({start:m,end:m,loC:9,hiC:26});
-        for(const x of meta)x.months.push(get(x.id).score);
+      const enNames = new Map();
+      for (const e of s.ranked) {
+        enNames.set(e.city.id, { en: I.cityName(e.city), countryEn: I.countryName(e.city) });
       }
-      return meta;
-    }""",list(names))
+      for (const item of meta) item.countryEn = enNames.get(item.id).countryEn;
+
+      const change = async params => {
+        Object.assign(s.params, params);
+        await a.recomputeAll();
+        if (s.ranksPending || s.ranked.length !== 12140) throw Error('Incomplete scores');
+      };
+      const snapshotTop25 = () => s.ranked
+        .filter(e => e.city.pop_k >= 1000)
+        .sort((x, y) => x.rank - y.rank || y.city.pop_k - x.city.pop_k || x.city.id - y.city.id)
+        .slice(0, 25)
+        .map((e, idx) => {
+          const zn = zhNames.get(e.city.id);
+          const en = enNames.get(e.city.id);
+          return {
+            id: e.city.id,
+            rank: e.rank,
+            majorRank: idx + 1,
+            score: e.score,
+            en: en.en,
+            zh: zn.zh,
+            countryEn: en.countryEn,
+            countryZh: zn.countryZh,
+            pop: Math.round(e.city.pop_k * 1000),
+          };
+        });
+
+      // 1. Thermal default Top 25 (major >= 1M)
+      const listDefs = {
+        'best-weather': snapshotTop25(),
+      };
+
+      // 2. Thermal warm band & 12 monthly scores (kept identical to previous schema)
+      await change({loC: 13, hiC: 29.5});
+      for (const x of meta) x.warm = get(x.id).score;
+      for (let m = 1; m <= 12; m++) {
+        await change({start: m, end: m, loC: 9, hiC: 26});
+        for (const x of meta) x.months.push(get(x.id).score);
+      }
+
+      // 3. Official Winter preset (Dec-Feb, 15-28°C)
+      document.querySelector('[data-preset="winter"]').click();
+      await waitSettled(() => s.params.mode === 'thermal' && s.params.start === 12 && s.params.end === 2);
+      listDefs['winter-sun'] = snapshotTop25();
+
+      // 4. Official Summer preset (Jun-Aug)
+      document.querySelector('[data-preset="summer"]').click();
+      await waitSettled(() => s.params.mode === 'thermal' && s.params.start === 6 && s.params.end === 8);
+      listDefs['summer-escape'] = snapshotTop25();
+
+      // 5. Travel default (all100, Jan-Dec full year!)
+      a.switchMode('travel');
+      await waitSettled(() => s.params.mode === 'travel');
+      document.querySelector('[data-tpreset="official"]').click();
+      await waitSettled(() => s.params.mode === 'travel' && s.cityRule === 'all100' && s.params.start === 1 && s.params.end === 12);
+      for (const x of meta) {
+        const e = get(x.id);
+        x.travelRank = e.rank;
+        x.travelScore = e.score;
+      }
+
+      // 6. Living default (top30) + env drivers for featured cities & all Top-25 entries
+      a.switchMode('livable');
+      await waitSettled(() => s.params.mode === 'livable' && s.cityRule === 'top30');
+      const envOf = id => {
+        const e = get(id);
+        return {
+          pm25: Number.isFinite(e.diag.pm25) ? Math.round(e.diag.pm25 * 10) / 10 : null,
+          elev: Math.round(e.diag.elevM || 0),
+          hotNights: Math.round((e.diag.hotNights || 0) * 10) / 10,
+        };
+      };
+      for (const x of meta) {
+        const e = get(x.id);
+        const env = envOf(x.id);
+        x.livingRank = e.rank;
+        x.livingScore = e.score;
+        x.pm25 = env.pm25;
+        x.elev = env.elev;
+        x.hotNights = env.hotNights;
+        x.losses = {
+          thermal: Math.round(e.losses.thermal * 10) / 10,
+          rain: Math.round(e.losses.rain * 10) / 10,
+          air: Math.round(e.losses.air * 10) / 10,
+          alt: Math.round(e.losses.alt * 10) / 10,
+        };
+      }
+      listDefs['most-livable-climate'] = snapshotTop25();
+      for (const items of Object.values(listDefs)) {
+        for (const item of items) {
+          Object.assign(item, envOf(item.id));
+        }
+      }
+      return [meta, listDefs];
+    }""", list(names))
     page.close()
     for x in rows:
         x['en']=names[x['id']]
         x['slug']=unicodedata.normalize('NFKD',x['en']).encode('ascii','ignore').decode().lower().replace("'",'').replace(' ','-')
         x['months']=[round(v,5) for v in x['months']]
-        for k in ('score','warm'):x[k]=round(x[k],5)
-        assert all(0<=v<=100 for v in x['months']+[x['score'],x['warm']])
-    return {'cities':rows,'pairs':PAIRS}
+        for k in ('score','warm','travelScore','livingScore'):x[k]=round(x[k],5)
+        assert all(0<=v<=100 for v in x['months']+[x['score'],x['warm'],x['travelScore'],x['livingScore']])
+    for key, items in lists.items():
+        assert len(items) == 25, (key, len(items))
+        for item in items:
+            if item['id'] in names:
+                item['en'] = names[item['id']]
+            item['score'] = round(item['score'], 5)
+            assert 0 <= item['score'] <= 100
+    return {'cities':rows,'pairs':PAIRS,'lists':lists}
 
 if __name__=='__main__':
     with Server(('127.0.0.1',0),Preview) as server, sync_playwright() as pw:

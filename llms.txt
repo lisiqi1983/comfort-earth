@@ -25,10 +25,11 @@
 - [Interactive 3D Globe](https://comfortearth.org/): Customizable Comfort, Travel, and Living map across 12,140 cities in 11 languages
 - [English City Guides](https://comfortearth.org/en/): Static monthly comfort guides for 98 featured cities and 22 city comparisons
 - [Chinese City Guides](https://comfortearth.org/zh/): 98 座精选城市与 22 组城市逐月户外体感对比指南
+- Global Ranking Hubs (1M+ metros, Top 25): [Best Weather Cities](https://comfortearth.org/en/best-weather-cities/) · [Winter Sun Cities](https://comfortearth.org/en/winter-sun-cities/) · [Summer Escape Cities](https://comfortearth.org/en/summer-escape-cities/) · [Most Livable Climate Cities](https://comfortearth.org/en/most-livable-climate-cities/)
 - Featured Guides: [Quito](https://comfortearth.org/en/quito/) · [Lima](https://comfortearth.org/en/lima/) · [Honolulu](https://comfortearth.org/en/honolulu/) · [Bogotá](https://comfortearth.org/en/bogota/) · [San Diego](https://comfortearth.org/en/san-diego/) · [London](https://comfortearth.org/en/london/)
 - Featured Comparisons: [Quito vs Honolulu](https://comfortearth.org/en/compare/quito-honolulu/) · [Lima vs Honolulu](https://comfortearth.org/en/compare/lima-honolulu/)
 - [Data Credits, Sources & Privacy](https://comfortearth.org/credits.html): Full upstream dataset citations and licensing
-- [Sitemap](https://comfortearth.org/sitemap.xml): 244 canonical URLs
+- [Sitemap](https://comfortearth.org/sitemap.xml): 252 canonical URLs
 - [GitHub Repository](https://github.com/lisiqi1983/comfort-earth): Open-source code, `SOURCES.md`, `src/algo/`, and downloadable v1.7.0 data archives
 
 ## Data Sources & Licences

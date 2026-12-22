@@ -14,8 +14,13 @@ terrain in blocks. A visitor only needs the data for the selected view.
 
 Start with the [English city guides](https://comfortearth.org/en/) or
 [中文城市指南](https://comfortearth.org/zh/). The static pages show monthly
-scores for 98 places and 22 pairs without loading a globe. Open a month or
-change the comfort band to explore the underlying data.
+scores and 3-mode profiles for 98 places, 22 pairs, and 4 global Top-25 ranking
+hubs ([best weather](https://comfortearth.org/en/best-weather-cities/),
+[winter sun](https://comfortearth.org/en/winter-sun-cities/),
+[summer escapes](https://comfortearth.org/en/summer-escape-cities/), and
+[most livable climates](https://comfortearth.org/en/most-livable-climate-cities/))
+without loading a globe. Open a month or change the comfort band to explore the
+underlying data.
 
 Under **Rankings** choose a population cutoff (50,000, 100,000, 300,000,
 500,000 or one million), a continent or subregion and a country. The ranking

@@ -208,3 +208,33 @@ footer { padding: 24px 0 36px; border-top: 1px solid var(--line); font-weight: 5
   .faq-list h3 { font-size: 1rem }
   .faq-list p { font-size: .92rem }
 }
+
+.profile-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px }
+.pcard { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px }
+.pcard.highlight { border-color: var(--mint); background: #f0f5ef }
+.pcard span { font-size: .82rem; color: var(--muted); font-weight: 560 }
+.pcard strong { font-size: 1.55rem; line-height: 1.25; color: var(--ink) }
+.pcard.highlight strong { color: var(--mint) }
+.pcard small { font-size: .88rem; color: var(--muted) }
+.profile-drivers { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; font-size: .9rem; color: var(--muted) }
+.profile-drivers b { color: var(--ink); font-weight: 640 }
+.profile-insight { margin-top: 12px; color: var(--ink); line-height: 1.68; max-width: 68ch }
+.profile-insight b { color: var(--sand) }
+.profile-insight a { color: var(--mint); font-weight: 600; white-space: nowrap }
+.profile-insight a:hover { text-decoration: underline }
+.hub-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 18px }
+.hub-grid a { display: flex; flex-direction: column; gap: 4px; height: 100%; padding: 16px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px }
+.hub-grid a:hover { border-color: var(--mint); background: #f2f6f1 }
+.hub-grid strong { font-family: var(--serif); font-size: 1.12rem; color: var(--ink) }
+.hub-grid span { font-size: .86rem; color: var(--muted) }
+.hub-grid em { font-style: normal; font-size: .88rem; font-weight: 620; color: var(--mint); margin-top: auto; padding-top: 6px }
+.rank-table td:first-child { color: var(--muted); font-weight: 600; white-space: nowrap }
+.rank-table th small, .rank-table td small { display: block; font-size: .8rem; font-weight: 450; color: var(--muted); margin-top: 2px }
+.rank-table td b { color: var(--mint); font-size: .98rem }
+.rank-table td:nth-child(4), .rank-table td:nth-child(5), .rank-table td:nth-child(6) { white-space: nowrap }
+@media (max-width: 720px) {
+  .profile-grid { grid-template-columns: 1fr; gap: 10px }
+  .pcard { flex-direction: row; align-items: baseline; justify-content: space-between; padding: 11px 14px; gap: 10px }
+  .pcard strong { font-size: 1.25rem; margin-left: auto }
+  .hub-grid { grid-template-columns: 1fr; gap: 10px }
+}

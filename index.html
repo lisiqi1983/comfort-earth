@@ -42,10 +42,41 @@
         "name": "Comfort Earth — Global Outdoor Thermal Comfort Dataset (2006–2025)",
         "description": "20-year (2006–2025) global 0.25-degree land grid and 12,140 population-weighted urban centres scored with UTCI outdoor thermal comfort, rainfall, PM2.5 air quality, and elevation.",
         "url": "https://comfortearth.org/",
+        "version": "v23 (v1.7.0)",
+        "dateModified": "2026-12-22",
         "license": "https://creativecommons.org/licenses/by/4.0/",
         "isAccessibleForFree": true,
         "temporalCoverage": "2006/2025",
-        "spatialCoverage": "Global land (0.25-degree grid, 12,140 urban centres)",
+        "spatialCoverage": {
+          "@type": "Place",
+          "name": "Global land (0.25-degree grid, 12,140 urban centres)",
+          "geo": {
+            "@type": "GeoShape",
+            "box": "-90 -180 90 180"
+          }
+        },
+        "variableMeasured": [
+          "Universal Thermal Climate Index (UTCI) outdoor comfort score",
+          "Cold-amplified rainfall penalty",
+          "Annual mean PM2.5 air quality (µg/m³)",
+          "Population-weighted urban elevation (m)",
+          "Hot nights (>=25 °C) per year"
+        ],
+        "distribution": [
+          {
+            "@type": "DataDownload",
+            "name": "Comfort-Earth-GridFurl.zip (Research example with CSV, GFZ, and offline viewer)",
+            "encodingFormat": "application/zip",
+            "contentUrl": "https://github.com/lisiqi1983/comfort-earth/releases/download/v1.7.0/Comfort-Earth-GridFurl.zip"
+          },
+          {
+            "@type": "DataDownload",
+            "name": "comfort-earth-v23-cities.zip (12,140 urban centres and population zones)",
+            "encodingFormat": "application/zip",
+            "contentUrl": "https://github.com/lisiqi1983/comfort-earth/releases/download/v1.7.0/comfort-earth-v23-cities.zip"
+          }
+        ],
+        "citation": "https://comfortearth.org/credits.html",
         "creator": {
           "@type": "Organization",
           "name": "Comfort Earth contributors",
