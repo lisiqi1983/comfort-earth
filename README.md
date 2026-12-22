@@ -83,10 +83,10 @@ For a local preview, extract [comfort-earth-guides.zip](https://github.com/lisiq
 
 ```sh
 python -m pip install 'Pillow>=11' numpy
-python build_pages.py --input pages/featured.json --output site
+python tools/build_pages.py --input pages/featured.json --output site
 ```
 
-Use an empty output directory for each release. The map generator uses the installed land mask. Supply `CE_FONT_ZH` and `CE_FONT_EN` paths to fonts with the required glyphs if system fonts are unavailable. The production site serves the contents of `site/` at its root. The search index and canonical URLs target `comfortearth.org`. To refresh the snapshot after a data change, install Playwright as below and run `python featured.py` before building. It uses the globe's own ranking engine for the full year, all twelve months, and the warmer band.
+Use an empty output directory for each release. The map generator uses the installed land mask. Supply `CE_FONT_ZH` and `CE_FONT_EN` paths to fonts with the required glyphs if system fonts are unavailable. The production site serves the contents of `site/` at its root. The search index and canonical URLs target `comfortearth.org`. To refresh the snapshot after a data change, install Playwright as below and run `python tools/featured.py` before building. It uses the globe's own ranking engine for the full year, all twelve months, and the warmer band.
 
 ## Browser regression tests
 
@@ -95,10 +95,10 @@ After installing the data, run the optional desktop and touch tests in a Python 
 ```sh
 python -m pip install playwright
 python -m playwright install chromium
-python verify_browser.py
+python tests/verify_browser.py
 ```
 
-Set `COMFORT_CHROMIUM` to use a specific Chromium executable. If the close-up water archive is unavailable, `python verify_browser.py --ui-only` runs the desktop and mobile checks without the close-up water test. With `python preview.py` running, execute `python verify_share.py http://127.0.0.1:8771/` to test fresh browser contexts on both sides of a share. Run `python -B deploy/test_metrics.py` to check the optional analytics using synthetic data.
+Set `COMFORT_CHROMIUM` to use a specific Chromium executable. If the close-up water archive is unavailable, `python tests/verify_browser.py --ui-only` runs the desktop and mobile checks without the close-up water test. With `python preview.py` running, execute `python tests/verify_share.py http://127.0.0.1:8771/` to test fresh browser contexts on both sides of a share. Run `python -B deploy/test_metrics.py` to check the optional analytics using synthetic data.
 
 ## Repository layout
 
@@ -111,9 +111,10 @@ Set `COMFORT_CHROMIUM` to use a specific Chromium executable. If the close-up wa
 | `src/export/` | On-demand CSV/GridFurl archive export dialog and worker |
 | `grid/` | GridFurl sparse-climate readers (`.mjs`, `.py`) and C → WebAssembly projection (`quarter.c` / `quarter.wasm`) |
 | `locales/` | 11 UI translation dictionaries (`en`, `zh-Hans`, `zh-Hant`, `es`, `fr`, `de`, `ja`, `ko`, `ar`, `pt`, `ru`) |
-| `pages/` | Static guide snapshot (`featured.json`), artwork generator, CSS, and search helper |
+| `pages/` | Static guide snapshot (`featured.json`), artwork generator, CSS, search helper, and `llms.txt` |
+| `tests/` | End-to-end Playwright browser regression (`verify_browser.py`) and share round-trip tests (`verify_share.py`) |
 | `deploy/` | Production Nginx config, systemd unit, and privacy-preserving first-party metrics collector |
-| `tools/` | Near-field water tile builders/packers, tests, and multilingual place-name audit scripts |
+| `tools/` | Static guide builder, river/shoreline/water builders, featured snapshot script, and place-name audits |
 
 ## Interpretation
 

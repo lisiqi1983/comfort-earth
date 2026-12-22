@@ -1,6 +1,6 @@
 """Run the sharing round trip on a preview or deployed site with Playwright Chromium.
 
-python verify_share.py [http://localhost:8782/] [--case viewport-wide ...]
+python tests/verify_share.py [http://localhost:8782/] [--case viewport-wide ...]
 Set COMFORT_CHROMIUM to use an existing Chromium executable. Every recipient
 opens in a fresh browser context, without the sender's cache or local storage.
 """

@@ -86,7 +86,7 @@ Place it under `data/` alongside the installed manifest. The builder requires
 Shapely 2 and the [HydroLAKES v1.0](SOURCES.md#map-layers) extract used for the water layer.
 
 ```sh
-python build_shorelines.py path/to/hydrolakes_v10_ge5km2.jsonl.gz
+python tools/build_shorelines.py path/to/hydrolakes_v10_ge5km2.jsonl.gz
 ```
 
 Each input line contains a lake area in square kilometres (`a`) and the
@@ -159,7 +159,7 @@ the layer from the previous step or v1.4, Shapely 2.1, pyogrio, geopandas
 and [Natural Earth rivers at 1:10m](https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-rivers-lake-centerlines/).
 
 ```sh
-python build_rivers.py ne_10m_rivers_lake_centerlines_scale_rank.zip data/hydro_shores.bin.gz rivers.bin.gz
+python tools/build_rivers.py ne_10m_rivers_lake_centerlines_scale_rank.zip data/hydro_shores.bin.gz rivers.bin.gz
 ```
 
 The builder joins line segments and trims overlaps at lakes. It preserves

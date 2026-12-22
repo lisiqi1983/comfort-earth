@@ -1,7 +1,7 @@
 """Build the bilingual city guides in a separate, clean staging directory.
 
     python -m pip install "Pillow>=11" numpy
-    python build_pages.py --input pages/featured.json --output site
+    python tools/build_pages.py --input pages/featured.json --output site
 
 Serve the output alongside the globe at /. Installing the v23 data first adds
 coastlines to the illustrations. Use CE_FONT_ZH and CE_FONT_EN to specify
@@ -11,15 +11,19 @@ installed bold font paths for social media cards on non-Windows systems.
 import argparse
 import json
 import re
+import sys
 from calendar import month_abbr, month_name
 from html import escape
 from pathlib import Path
 from shutil import copyfile
 
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 from pages.artwork import card, globe, load_land
 
 
-ROOT = Path(__file__).resolve().parent
 BASE = "https://comfortearth.org"
 COUNT = 12_140
 LOCALES = {"zh": "zh-Hans", "en": "en"}
@@ -727,7 +731,7 @@ def build(source, output):
     (output / "sitemap.xml").write_text(xml, encoding="utf-8", newline="\n")
     (output / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {BASE}/sitemap.xml\n",
                                        encoding="utf-8", newline="\n")
-    llms = ROOT / "llms.txt"
+    llms = ROOT / "pages" / "llms.txt"
     if llms.is_file():
         copyfile(llms, output / "llms.txt")
     print(f"{len(cities)} cities, {len(pairs)} comparisons, {hub_count} hub pages, {len(urls)-1} pages in {output}")

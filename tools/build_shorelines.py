@@ -15,7 +15,7 @@ from pathlib import Path
 import shapely
 from shapely.geometry import Polygon
 
-DATA = Path(__file__).resolve().parent / "data"
+DATA = Path(__file__).resolve().parent.parent / "data"
 HEADER = struct.Struct("<4s9I")
 POLY = struct.Struct("<4fIHBB")
 RING = struct.Struct("<4I")

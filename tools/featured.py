@@ -2,8 +2,14 @@
 from pathlib import Path
 import json
 import os
+import sys
 from threading import Thread
 from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 from preview import Server, Preview
 
 # Stable, explicitly curated routing and display names. Unit of population is people.
@@ -264,7 +270,7 @@ if __name__=='__main__':
                 args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'])
             data=generate(browser,f'http://127.0.0.1:{server.server_port}/')
             browser.close()
-            out=Path(__file__).resolve().parent/'pages/featured.json'
+            out = ROOT / 'pages/featured.json'
             out.parent.mkdir(exist_ok=True)
             out.write_text(json.dumps(data,ensure_ascii=False,indent=1)+'\n',encoding='utf-8',newline='\n')
             print(len(data['cities']),len(data['pairs']))

@@ -1,6 +1,6 @@
 """Rebuild just the rivers of the HYD1 layer from Natural Earth 10m linework.
 
-Run python build_rivers.py source.zip data/hydro_shores.bin.gz output.bin.gz.
+Run python tools/build_rivers.py source.zip data/hydro_shores.bin.gz output.bin.gz.
 The input layer supplies the unchanged lake and glacier sections.
 """
 
