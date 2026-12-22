@@ -96,6 +96,7 @@ After installing the data, run the optional desktop and touch tests in a Python 
 python -m pip install playwright
 python -m playwright install chromium
 python tests/verify_browser.py
+python tests/verify_seasons.py
 ```
 
 Set `COMFORT_CHROMIUM` to use a specific Chromium executable. If the close-up water archive is unavailable, `python tests/verify_browser.py --ui-only` runs the desktop and mobile checks without the close-up water test. With `python tools/preview.py` running, execute `python tests/verify_share.py http://127.0.0.1:8771/` to test fresh browser contexts on both sides of a share. Run `python -B deploy/test_metrics.py` to check the optional analytics using synthetic data.

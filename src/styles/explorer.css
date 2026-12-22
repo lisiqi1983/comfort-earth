@@ -138,6 +138,14 @@ html[dir=rtl] :is(.where,.searchResult,.ex-options button){text-align:start}
 #stage .stage-tools button{width:36px;height:36px;border:none;background:none;color:#364740}
 #stage .stage-tools button:hover,#stage .stage-tools button.on{background:#e3e9df;color:var(--jade)}
 #stage #hudBottom{left:50%;right:auto;bottom:var(--edge);transform:translateX(-50%);width:max-content;max-width:calc(100vw - 2 * var(--right) - 30px);display:flex}
+/* Keep a single, stationary date readout below the desktop mode selector. */
+#stage #hudTop{inset:71px 10px auto}
+#stage .season-clock{width:min(310px,100%);justify-content:center;box-sizing:border-box}
+#scDate{flex:1;min-width:0;text-align:center;font-size:clamp(13px,4vw,16px)}
+#scWeek{min-width:7ch;text-align:center;direction:inherit}
+#weekBar .week-label{display:none}
+#weekBar{width:min(382px,100%);justify-content:center}
+#weekBar .week-slider-wrap{max-width:none}
 #stage .hud-pill{padding:8px 16px;border-radius:13px;background:#fffef9ce;box-shadow:none;max-width:100%}
 .hud-legend{gap:13px;flex-shrink:1;min-width:0}
 .hud-leg-copy{display:grid;line-height:1.25;gap:1px}
@@ -219,7 +227,6 @@ dialog::backdrop{background:#010811b5;backdrop-filter:blur(5px)}
   #stage.week-open #miniSwitch,#stage.week-open .hud-pill{display:none}
   #stage.week-open #hudBottom{width:calc(100vw - 16px);bottom:9px}
   #weekBar{width:100%;padding:6px 8px;gap:7px;flex-wrap:nowrap;justify-content:center}
-  #weekBar .week-label{display:none}
   #weekBar button{flex:none;width:38px;height:38px;display:grid;place-items:center;font-size:13px;padding:0;border:1px solid #475e5533;border-radius:50%}
   #weekBar #btnWeekClose{font-size:22px}
   #weekBar .week-slider-wrap{min-width:75px;max-width:none;width:auto}
@@ -394,6 +401,7 @@ dialog::backdrop{background:#010811b5;backdrop-filter:blur(5px)}
   #suggestions{max-height:calc(100dvh - var(--bar) - 12px)}
   #scenarios{background:none;left:auto;inset-inline-start:8px;transform:none;top:54px;display:block;width:122px;padding:0}
   #modeSwitch{display:flex;flex-direction:column}
+  #stage #hudTop{inset-inline-start:138px}
   #stage #miniSwitch{inset-inline-start:auto;inset-inline-end:16px;gap:8px;max-width:calc(100% - 158px)}
   #stage #mobileFilter{max-width:none}
   #stage #leftDock,#stage #rightDock,#stage #dnaCard{width:min(445px,85vw)}

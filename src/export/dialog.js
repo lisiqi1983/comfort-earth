@@ -24,9 +24,9 @@ export function installExport({state,I18N,GeoTaxonomy,comfort,prepare}) {
       list.append(item);
     }
   }
-  function open(controller=null) {
+  async function open(controller=null) {
     if(state.ranksPending||dialog.open) return;
-    prepare();
+    if(!await prepare() || state.ranksPending || dialog.open) return;
     const view=controller?'comparison':state.rankView;
     const n=controller?state.compareList.length:(view==='cities'?state.filtered:state.filteredCountries).length;
     if(!n) return;

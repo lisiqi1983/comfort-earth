@@ -141,7 +141,56 @@ export class ClimateSource {
     if (!this.tough?.ready) this.tough = null;
   }
 
+  // Download and reduce months before starting the clock. Keep just one
+  // season, including any months completed before a pause or network error.
+  async prepareSeason(raw, cities, current, progress) {
+    this.cancelPendingQuarter();
+    const p = {...raw}, c = this.engine, key = c.seasonKey(p);
+    if (this.season?.key !== key) this.season = {key, months:Array(12).fill(null)};
+    const {months} = this.season;
+    let done = months.filter(Boolean).length;
+    if (done===12) return months;
+    progress(done);
+    const outdoor = windowChannels(p);
+    const plan = c.quarterPlan(p);
+    const kernel = await loadProjection();
+    if (!current()) return null;
+    await this.lattice(p);
+    // Outdoor fields use larger temporary arrays. Reuse one scratch grid
+    // across lanes and release each month's distributions after reduction.
+    const grid = outdoor && new Float32Array(c.gridScores.length);
+    let next=0;
+    const lane = async () => {
+      while (current() && next<12) {
+        const m = next++;
+        if (months[m]) continue;
+        if (outdoor) {
+          const fields = await this.month(m,outdoor);
+          if (!current()) return;
+          if (plan.needsCdf && fields.cdf.profile &&
+              !await fields.cdf.score(plan.vectors.penVec,()=>{},current)) return;
+          if (!current()) return;
+          months[m] = c.packSeasonMonth(m,p,fields,grid,cities);
+        } else {
+          const url = this.files.monthly[m]+'?v='+this.version;
+          const field = await this.decode(url,{kernel,penalty:plan.vectors.penVec});
+          if (!current()) return;
+          months[m] = c.packSeasonMonth(m,p,null,field.data,cities);
+        }
+        progress(++done);
+      }
+    };
+    await Promise.all(Array.from({length:outdoor ? 2 : WORKER_COUNT},lane));
+    return current() && done===12 ? months : null;
+  }
+
+  readySeason(raw) {
+    if (this.season?.key !== this.engine.seasonKey(raw)) return null;
+    return this.season.months.every(Boolean) ? this.season.months : null;
+  }
+
   async prepare(raw, bracket = null, progress = ()=>{}) {
+    if (this.season && this.season.key !== this.engine.seasonKey(raw)) this.season = null;
     const revision = ++this.revision;
     const p = {...raw}, outdoor = windowChannels(p);
     const needQuarter = !bracket && p.mode === 'livable' && p.toughWeight > 0;
@@ -161,7 +210,7 @@ export class ClimateSource {
     const [fields] = await Promise.all([job.result, this.lattice(p)]);
     if (revision !== this.revision || !fields) return null;
     progress(plan ? .1 : .25,plan ? 1 : 2);
-    if (bracket && fields[0].cdf.profile && (!outdoor || p.method!=='windows')) {
+    if (bracket && !this.readySeason(p) && fields[0].cdf.profile && (!outdoor || p.method!=='windows')) {
       const vectors=this.engine.quarterPlan(p).vectors;
       const current=()=>revision===this.revision;
       for (let i=0;i<fields.length;i++) {

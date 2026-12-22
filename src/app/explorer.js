@@ -395,7 +395,7 @@ export function installExplorer(app,I,places,selectGaz){
       opening=true;
       $(id).setAttribute('aria-busy','true');
       try {
-        if(s.animPlaying)app.stopSeasonPlayback(true);
+        if(s.animPlaying && !await app.pauseForDetails())return;
         const {openPoster}=await import('./poster.js');
         await openPoster({app,I,url:shareLink(comparison),comparison});
       }catch(error){console.warn(error);notify(ui.retry)}

@@ -455,7 +455,8 @@ export class CityCompareController {
     }
   }
 
-  openModal() {
+  async openModal() {
+    if (this.deps.state.animPlaying && !await this.deps.pauseForDetails()) return;
     const dlg = this.$('compareDialog');
     if (!dlg) return;
     if (!dlg.open) dlg.showModal();

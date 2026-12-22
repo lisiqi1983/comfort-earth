@@ -156,7 +156,7 @@ export function initEarthApp(deps) {
     // Cache the projected control rectangles with the rest of the layout.
     const stage=$('stage').getBoundingClientRect();
     const obstacles=[];
-    for(const control of document.querySelectorAll('.stage-tools,.hud-pill,#modeSwitch,#miniSwitch')){
+    for(const control of document.querySelectorAll('.stage-tools,.hud-pill,#modeSwitch,#miniSwitch,#seasonClock,#weekBar')){
       const box=control.getBoundingClientRect();
       if(!box.width || !box.height || box.bottom<=stage.top || box.top>=stage.bottom)continue;
       obstacles.push([box.left-stage.left-4,box.top-stage.top-4,
@@ -218,7 +218,7 @@ export function initEarthApp(deps) {
     const p = state.params;
     const weeklyWeek = state.weeklyMode ? state.currentWeek : null;
     if (!cat.hasZones || !Array.isArray(cat.zones) || cat.zones.length === 0) {
-      if (p.altExp > 0 && Number.isFinite(cat.elev_m)) {
+      if (!playingMonths && p.altExp > 0 && Number.isFinite(cat.elev_m)) {
         const { row, col, isLand } = nearestLandCellWithFallback(cat.lat, cat.lon);
         const gridEl = comfort.elevGrid ? comfort.elevGrid[row * 1440 + col] : 0;
         if (isLand && (cat.elev_m > p.altStartM || gridEl > p.altStartM)) {
@@ -235,6 +235,7 @@ export function initEarthApp(deps) {
     if (!catCity || !catCity.hasZones || !Array.isArray(catCity.zones) || catCity.zones.length === 0) return null;
     const list = comfort.rankCities([catCity], state.cityRule, state.params, {
       weeklyWeek,
+      season: playingMonths,
       useDirectEval: weeklyWeek == null,
       liteDiag,
       sortAsc: state.sortDir === 'asc',
@@ -543,7 +544,6 @@ export function initEarthApp(deps) {
     $('btnPlayMonths').textContent = t(state.animPlaying ? 'btn.pauseSeasons' : 'btn.playSeasons');
     syncWeekButton();
     if ($('btnWeekSpeed')) $('btnWeekSpeed').textContent = `${state.weekSpeed}×`;
-    if (state.weeklyMode) $('weekLabel').textContent = formatWeekLabel(state.currentWeek);
     updateSeasonClock(state.currentWeek);
     $('btnSmooth').textContent = t($('btnSmooth').classList.contains('on') ? 'btn.smooth' : 'btn.grid025');
     updateSpotText(Number($('rangeSpot').value));
@@ -555,7 +555,7 @@ export function initEarthApp(deps) {
     if (state.selectedCity) {
       renderZoneDrawer(state.selectedCity);
     }
-    if (state.probe) {
+    if (state.probe && !state.animPlaying) {
       const entry = state.probe.entry || null;
       renderDnaCard(state.probe.row, state.probe.col, entry, state.probe.zoneIdx, state.probe.gazCity || null, state.probe.clickLatLon || null, state.probe.demElev ?? null);
     }
@@ -605,6 +605,8 @@ export function initEarthApp(deps) {
   }
 
   const WEEK_FRAME_MS = { 0.5: 160, 1: 80, 2: 42 };
+  let playingMonths = null;
+  let loadingMonths = null;
   const SEASON_COLORS = { winter: '#396080', spring: '#287353', summer: '#97691f', autumn: '#a34a29' };
 
   function updateSeasonClock(w) {
@@ -616,6 +618,15 @@ export function initEarthApp(deps) {
     }
     const br = weekToMonthBracket(w);
     el.hidden = false;
+    const label = formatWeekLabel(w);
+    $('weekLabel').textContent = label;
+    $('rangeWeek').setAttribute('aria-valuetext',label);
+    if (loadingMonths != null) {
+      $('scDate').textContent = t('badge.loading');
+      $('scWeek').textContent = loadingMonths+' / 12';
+      $('scProgress').style.width = (loadingMonths/12*100)+'%';
+      return;
+    }
     $('scDate').textContent = t('week.clockRange', {
       m0: br.startMonth,
       d0: br.startDay,
@@ -632,8 +643,6 @@ export function initEarthApp(deps) {
     if (dot) dot.style.color = dot.style.background = SEASON_COLORS[season];
   }
 
-  // Retain the four months needed by cubic interpolation, or the selected
-  // single month. Don't pin the entire year's decoded arrays on a phone.
   const progress = rankingProgress($('busy'),()=>I18N.getLang());
   function advanceProgress(seq,value,phase) {
     if (seq===state.computeSeq) progress.update(seq,value,phase);
@@ -652,19 +661,19 @@ export function initEarthApp(deps) {
   function watchLoading(seq) {
     const waiting = $('waiting');
     if (waiting.querySelector('.retryAction')) waiting.hidden = true;
-    const delay=state.weeklyMode || state._gpuFastDragActive ? 220 : 75;
-    progress.start(seq,delay);
+    if (state.weeklyMode) progress.cancel();
+    else progress.start(seq,state._gpuFastDragActive ? 220 : 75);
     setRanksPending(true);
   }
 
-  async function applyWeeklyFrame(week, opts = null) {
+  function beginWeek(week) {
     // A weekly frame supersedes any queued preview, including its settle timer.
     cancelAnimationFrame(_fastRecomputeRaf);
     _fastRecomputeRaf = 0;
     clearTimeout(state._settleTimer);
     state._settleTimer = 0;
     state._gpuFastDragActive = false;
-    const mySeq = ++state.computeSeq;
+    state.computeSeq++;
     const p = state.params;
     const w = clamp(Math.round(week), 1, 52);
     if (!state._preWeeklyRange) {
@@ -677,15 +686,29 @@ export function initEarthApp(deps) {
     $('weekBar').hidden = false;
     $('stage')?.classList.add('week-open');
     $('rangeWeek').value = String(w);
-    $('weekLabel').textContent = formatWeekLabel(w);
     updateSeasonClock(w);
+    return br;
+  }
 
+  async function applyWeeklyFrame(week) {
+    if (state.animPlaying) stopSeasonPlayback(true);
+    const br = beginWeek(week);
+    const mySeq = state.computeSeq;
     if (!await prepareFields(mySeq, br) || !state.weeklyMode || mySeq !== state.computeSeq) return false;
+    return drawWeek(br);
+  }
 
+  function drawWeek(br) {
+    const w = br.week, p = state.params;
     const altPixelOn = p.mode !== 'thermal' && p.altExp > 0 && p.hotNightWeight <= 0 && p.dryWeight <= 0 && $('btnAltPixel').classList.contains('on');
-    const res = comfort.computeWeeklyFrame(w, p, { skipAltitudeInTexture: altPixelOn });
-    if (!res.ok) { progress.cancel(); return false; }
+    const res = comfort.computeWeeklyFrame(w, p, {
+      skipAltitudeInTexture:altPixelOn, season:playingMonths || climate.readySeason(p),
+    });
+    if (!res.ok) return false;
 
+    state.currentWeek = w;
+    $('rangeWeek').value = String(w);
+    updateSeasonClock(w);
     overlay.setClimateScoreGrid(comfort.gridScores, comfort.landMask025);
     state.gridStats.gridMs = res.ms;
     engine3d.altitudeShader = altPixelOn;
@@ -693,26 +716,28 @@ export function initEarthApp(deps) {
     engine3d.altStartM = p.altStartM;
     engine3d.updateClimateTexture(comfort.texRGBA);
 
-    state.params.start = br.calMonth;
-    state.params.end = br.calMonth;
-    $('selStartM').value = String(br.calMonth);
-    $('selEndM').value = String(br.calMonth);
+    if (p.start !== br.calMonth || p.end !== br.calMonth) {
+      p.start = p.end = br.calMonth;
+      $('selStartM').value = $('selEndM').value = String(br.calMonth);
+    }
 
-    refreshRanks(w, Boolean(opts?.lite), false);
-    progress.finish(mySeq);
+    refreshRanks(w, Boolean(playingMonths), false);
     return true;
   }
 
   function refreshRanks(week = state.weeklyMode ? state.currentWeek : null, lite = false, reset = true) {
     if (!state.catalogCities.length) return;
+    const previous = playingMonths && !state.ranksPending && !reset ? state.rankedById : null;
+    lite ||= Boolean(playingMonths);
     state.liteRanks = lite;
     state.ranked = comfort.rankCities(activeCatalogSubset(), state.cityRule, state.params, {
       weeklyWeek: week, useDirectEval: week == null, liteDiag: lite,
+      season: playingMonths, previous,
       sortAsc: state.sortDir === 'asc',
       focusCityId: state.selectedCity?.city?.id ?? state.probe?.cityId,
     });
-    state.rankedById = new Map(state.ranked.map(r=>[r.city.id,r]));
-    setRanksPending(false);
+    if (!previous) state.rankedById = new Map(state.ranked.map(r=>[r.city.id,r]));
+    if (state.ranksPending) setRanksPending(false);
     applyCityFilter(reset, true);
     syncSelectedCityAfterRank(week, lite);
     if (!lite && state.probe) {
@@ -720,7 +745,7 @@ export function initEarthApp(deps) {
       renderDnaCard(row,col,entry,zoneIdx,gazCity,clickLatLon,demElev);
     }
     if (!lite || cityCompare?.isOpen()) cityCompare?.refresh();
-    overlay.draw();
+    if (!playingMonths) overlay.draw(); // onFrame draws the updated texture and labels together.
   }
 
   function activeCatalogSubset() {
@@ -941,7 +966,9 @@ export function initEarthApp(deps) {
       const current = state.rankedById.get(entry.city.id) || entry;
       updateDetailRank(current, zoneIdx);
     }
-    state.rankedCountries = comfort.rankCountries(geoAndVp, state.sortDir === 'asc');
+    if (!playingMonths || state.rankView==='countries') {
+      state.rankedCountries = comfort.rankCountries(geoAndVp, state.sortDir === 'asc');
+    }
     overlay.updateRankedScores(geoAndVp, state.rankedById);
     filterRankNames(resetScroll);
     if (!fromRank) {
@@ -1051,7 +1078,10 @@ export function initEarthApp(deps) {
             : t('rank.subPoint', {country: coName});
 
           let altSub = '';
-          if (p.mode === 'travel') {
+          if (!item.losses && isOutdoor) {
+            // Detailed diagnostics are calculated when the user pauses.
+            altSub = '';
+          } else if (p.mode === 'travel') {
             altSub = p.method === 'comfort'
               ? t('rank.alt.trip', { v: item.diag.trip2plus.toFixed(0) })
               : t('rank.alt.days2', { v: item.diag.days2.toFixed(0) });
@@ -1066,7 +1096,7 @@ export function initEarthApp(deps) {
               : (I18N.formatPopCompact(c.pop_k) || '');
           }
 
-          const lossBar = buildLossBarHtml(item.losses, isOutdoor);
+          const lossBar = buildLossBarHtml(item.losses, isOutdoor && Boolean(item.losses));
           const cmpColor = cityCompare ? cityCompare.getColorForKey(cityCompare.keyForCity(c)) : '';
           return `<div class="r-row${isSel ? ' selected' : ''}">
             <button type="button" class="r-row-main" data-cid="${c.id}">
@@ -1204,6 +1234,12 @@ export function initEarthApp(deps) {
   }
 
   function renderDnaCard(row, col, cityEntry = null, zoneZi = null, gazCity = null, clickLatLon = null, elevOverrideM = null) {
+    // A point inspection needs histograms, not just the animated score.
+    // The settled frame will redraw this probe from all four source months.
+    if (state.animPlaying || (state.ranksPending && cityEntry && !cityEntry.losses)) {
+      if (state.animPlaying) pauseForDetails();
+      return;
+    }
     const zoneObj = cityEntry && zoneZi != null
       ? cityEntry.scoredZones.find((q) => q.zi === zoneZi) || null
       : null;
@@ -1717,7 +1753,7 @@ export function initEarthApp(deps) {
     }
     const demElev = engine3d.sampleElevationM(lat, lon);
     const elev = Math.round(Number.isFinite(demElev) ? demElev : overlay.sampleElev(lat, lon));
-    const usePointDemScore = state.params.mode !== 'thermal' && state.params.altExp > 0 && Number.isFinite(demElev);
+    const usePointDemScore = !playingMonths && state.params.mode !== 'thermal' && state.params.altExp > 0 && Number.isFinite(demElev);
     const sc = usePointDemScore
       ? comfort.scorePointWithElev(row, col, state.params, state.weeklyMode ? state.currentWeek : null, demElev)
       : state._gpuFastDragActive ? scoreLatLonFast(lat, lon) : comfort.gridScores[row * 1440 + col];
@@ -1828,6 +1864,9 @@ export function initEarthApp(deps) {
   }
 
   function stopSeasonPlayback(keepWeekBar = false) {
+    playingMonths = null;
+    loadingMonths = null;
+    $('seasonClock').setAttribute('aria-live','polite');
     state.animPlaying = false;
     state.animSession += 1;
     if (state.animTimer) {
@@ -1858,60 +1897,63 @@ export function initEarthApp(deps) {
     button.setAttribute('aria-label', button.title);
   }
 
-  function startWeeklyPlayback(startWeek = null) {
-    const wasWeekly = state.weeklyMode;
-    if (!wasWeekly) {
-      state._preWeeklyRange = { start: state.params.start, end: state.params.end };
-    }
+  async function pauseForDetails() {
+    if (!state.animPlaying) return !state.ranksPending;
     stopSeasonPlayback(true);
-    state.weeklyMode = true;
+    return applyWeeklyFrame(state.currentWeek);
+  }
+
+  async function startWeeklyPlayback(startWeek = null) {
+    if (!comfort.annualCdf) return;
+    const p = state.params;
+    const m = p.start === p.end ? p.start : 1;
+    const first = startWeek ?? (state.weeklyMode ? state.currentWeek : Math.round((m-.5)*52/12));
+    stopSeasonPlayback(true);
     state.animPlaying = true;
-    const mySession = ++state.animSession;
-    const btn = $('btnPlayMonths');
-    if (btn) {
-      btn.classList.add('on');
-      btn.textContent = t('btn.pauseSeasons');
-    }
+    const session = state.animSession;
+    const current = () => state.animPlaying && session === state.animSession;
+    if (!$('dnaCard').hidden) $('dnaClose').click();
+    $('btnPlayMonths').classList.add('on');
+    $('btnPlayMonths').textContent = t('btn.pauseSeasons');
     syncWeekButton();
-    $('weekBar').hidden = false;
-    $('stage')?.classList.add('week-open');
+    let w = beginWeek(first).week;
+    watchLoading(state.computeSeq);
+    $('seasonClock').setAttribute('aria-live','off');
 
-    if (startWeek != null) {
-      state.currentWeek = clamp(Math.round(startWeek), 1, 52);
-    } else if (!wasWeekly) {
-      const m = state.params.start === state.params.end ? state.params.start : 1;
-      state.currentWeek = clamp(Math.round((m - 0.5) * (52 / 12)), 1, 52);
+    function failed(error) {
+      if (!current()) return;
+      stopSeasonPlayback(true);
+      $('seasonClock').hidden = true;
+      console.warn('Season playback unavailable',error);
+      document.dispatchEvent(new CustomEvent('earth:error',{
+        detail:{retry:()=>startWeeklyPlayback(w)},
+      }));
     }
-    let w = state.currentWeek || 1;
-    let failStreak = 0;
-
-
-    const stepWeek = async () => {
-      if (!state.animPlaying || mySession !== state.animSession) return;
-      const t0 = performance.now();
+    function stepWeek() {
+      if (!current()) return;
+      const start = performance.now();
       try {
-        const applied = await applyWeeklyFrame(w, { lite: true });
-        if (!state.animPlaying || mySession !== state.animSession) return;
-        if (applied) {
-          failStreak = 0;
-          w = (w % 52) + 1;
-        } else {
-          failStreak += 1;
-          if (failStreak >= 3) {
-            console.warn('Weekly playback stopped after 3 consecutive unapplied frames');
-            stopSeasonPlayback(true);
-            return;
-          }
-        }
-        const targetMs = WEEK_FRAME_MS[state.weekSpeed] || 80;
-        const delay = Math.max(applied ? 8 : 28, Math.round(targetMs - (performance.now() - t0)));
-        state.animTimer = setTimeout(stepWeek, delay);
-      } catch (err) {
-        console.error('Weekly playback error:', err);
-        if (mySession === state.animSession) stopSeasonPlayback(true);
+        if (!drawWeek(weekToMonthBracket(w))) throw Error('Missing month');
+        w = w%52+1;
+        const target = WEEK_FRAME_MS[state.weekSpeed] || 80;
+        state.animTimer = setTimeout(stepWeek,Math.max(8,target-(performance.now()-start)));
+      } catch (error) {
+        failed(error);
       }
-    };
-    stepWeek();
+    }
+
+    try {
+      const months = await climate.prepareSeason(p,state.catalogCities,current,done=>{
+        loadingMonths = done;
+        updateSeasonClock(w);
+      });
+      if (!current() || !months) return;
+      loadingMonths = null;
+      playingMonths = months;
+      stepWeek();
+    } catch (error) {
+      failed(error);
+    }
   }
 
   function clearActivePresets() {
@@ -2123,8 +2165,8 @@ export function initEarthApp(deps) {
 
   function bindUI() {
     engine3d.basemapMode = 2; $("selBasemap").value="2";
-    const openExport=installExport({state,I18N,GeoTaxonomy,comfort,prepare(){
-      if (state.animPlaying) stopSeasonPlayback(true);
+    const openExport=installExport({state,I18N,GeoTaxonomy,comfort,async prepare(){
+      if (state.animPlaying && !await pauseForDetails()) return false;
       if (state.viewportOnly) {
         clearTimeout(state._vpTimer);
         engine3d.camera.stopMotion();
@@ -2132,6 +2174,7 @@ export function initEarthApp(deps) {
         if (cityCompare?.isOpen()) cityCompare.refresh();
       }
       if (state.weeklyMode && state.liteRanks) refreshRanks(state.currentWeek,false,false);
+      return true;
     }});
     $('exportDialog').addEventListener('close',()=>{
       if (state.viewportOnly) engine3d.requestRender();
@@ -2139,6 +2182,7 @@ export function initEarthApp(deps) {
     if (CityCompareController) {
       cityCompare = new CityCompareController({
         openExport,
+        pauseForDetails,
         state,
         comfort,
         engine3d,
@@ -2370,26 +2414,9 @@ export function initEarthApp(deps) {
     };
 
     // 52-week continuous seasonal playback & bottom scrubber
-    $('btnPlayMonths').onclick = () => {
-      if (state.animPlaying) {
-        stopSeasonPlayback(true);
-        applyWeeklyFrame(state.currentWeek, { lite: false });
-        return;
-      }
-      if (!state.weeklyMode) {
-        const m = state.params.start === state.params.end ? state.params.start : 1;
-        startWeeklyPlayback(clamp(Math.round((m - 0.5) * (52 / 12)), 1, 52));
-      } else {
-        startWeeklyPlayback(state.currentWeek);
-      }
-    };
-    $('btnWeekPlay').onclick = () => {
-      if (state.animPlaying) {
-        stopSeasonPlayback(true);
-        applyWeeklyFrame(state.currentWeek, { lite: false });
-      } else {
-        startWeeklyPlayback(state.currentWeek);
-      }
+    $('btnPlayMonths').onclick = $('btnWeekPlay').onclick = () => {
+      if (state.animPlaying) pauseForDetails();
+      else startWeeklyPlayback();
     };
     if ($('btnWeekSpeed')) {
       $('btnWeekSpeed').onclick = () => {
@@ -2398,13 +2425,21 @@ export function initEarthApp(deps) {
       };
     }
     $('rangeWeek').oninput = () => {
-      if (!state._preWeeklyRange) {
-        state._preWeeklyRange = { start: state.params.start, end: state.params.end };
-      }
       stopSeasonPlayback(true);
-      state.weeklyMode = true;
-      state.currentWeek = Number($('rangeWeek').value);
-      applyWeeklyFrame(state.currentWeek, { lite: false });
+      const week = Number($('rangeWeek').value);
+      const months = climate.readySeason(state.params);
+      if (!months) {
+        applyWeeklyFrame(week);
+        return;
+      }
+      // Scrub directly through the prepared maps. Only the final selection
+      // needs full point profiles, loss breakdowns and export diagnostics.
+      const br = beginWeek(week);
+      watchLoading(state.computeSeq);
+      playingMonths = months;
+      try { drawWeek(br); } finally { playingMonths = null; }
+      setRanksPending(true);
+      state._settleTimer = setTimeout(()=>applyWeeklyFrame(week),140);
     };
     $('btnWeekClose').onclick = () => {
       const prevRange = state._preWeeklyRange;
@@ -2526,6 +2561,9 @@ export function initEarthApp(deps) {
       const btn = e.target.closest('[data-view]');
       if (!btn) return;
       state.rankView = btn.dataset.view;
+      if (playingMonths && state.rankView==='countries') {
+        state.rankedCountries = comfort.rankCountries(state.scopedCities, state.sortDir==='asc');
+      }
       state.shownLimit = 60;
       for (const b of $('rankViewSwitch').children) b.classList.toggle('on', b === btn);
       filterRankNames();
@@ -2938,7 +2976,7 @@ export function initEarthApp(deps) {
 
   window.__EARTH_V2__ = {
     state, engine3d, comfort, overlay, recomputeAll, selectCityEntry, selectCountry,
-    switchMode, stopSeasonPlayback, startWeeklyPlayback, applyWeeklyFrame,
+    switchMode, stopSeasonPlayback, startWeeklyPlayback, applyWeeklyFrame, pauseForDetails,
     applyLanguage, resetCurrentModeParams,
     get cityCompare() { return cityCompare; },
     get terrainStore() { return state.terrainStore || null; },

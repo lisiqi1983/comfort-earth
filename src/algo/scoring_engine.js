@@ -1002,6 +1002,60 @@ const REF13_26_PID = 15 + 2; // lo=13 (a=3, off=15), hi=26 (b=2 - 0 = 2) -> pid=
       ].join('|');
     }
 
+    seasonKey(raw) {
+      return this._weeklyParamKey(normalizeParams(raw));
+    }
+
+    // Render a month into a scratch grid without switching the active period.
+    // Don't hold the temporary inputs across an await.
+    scoreMonth(mIdx, raw, {cdf,win,comf}, buf) {
+      const p = {...normalizeParams(raw), start:mIdx+1, end:mIdx+1, toughWeight:0};
+      const {activeCdf,activeWin,activeComf} = this;
+      try {
+        this.activeCdf = cdf;
+        this.activeWin = win;
+        this.activeComf = comf;
+        this.computeGlobalGrid(p, {outScores:buf, skipTexture:true});
+      } finally {
+        Object.assign(this,{activeCdf,activeWin,activeComf});
+      }
+    }
+
+    // Store just one scalar per land cell. Elevated city zones and the
+    // high mountain shader need scores evaluated at a different altitude.
+    packSeasonMonth(m, raw, fields, grid, cities) {
+      const p = {...normalizeParams(raw), start:m+1, end:m+1, toughWeight:0};
+      const land = this._landIndices;
+      const scores = new Float32Array(land.length);
+      const zones = new Map(), peaks = new Map();
+      if (fields) {
+        this.scoreMonth(m,p,fields,grid);
+        if (p.altExp>0) {
+          const {win,comf,cdf} = fields;
+          for (const city of cities) for (const z of city.zones) {
+            const i = z[0]*COLS+z[1];
+            if (Number.isFinite(z[7]) && (z[7]>p.altStartM || this.elevGrid[i]>p.altStartM)) {
+              zones.set(z,this.scoreCellFull(i,p,win,comf,cdf,z[7]).score);
+            }
+          }
+          const seaLevel = {...p,altExp:0};
+          for (const i of land) if (this.elevGrid[i]>5100) {
+            peaks.set(i,this.scoreCellFull(i,seaLevel,win,comf,cdf).score);
+          }
+        }
+      } else {
+        // The worker has already projected the thermal CDF onto the full
+        // geographic grid. Apply the same island repairs as computeGlobalGrid.
+        const pairs = this.fixPairs;
+        for (let j=0;j<pairs.length;j+=2) {
+          const src = pairs[j+1];
+          grid[pairs[j]] = src<0 ? NaN : grid[src];
+        }
+      }
+      for (let k=0;k<land.length;k++) scores[k]=grid[land[k]];
+      return {scores,zones,peaks};
+    }
+
     ensureMonthlyScoresCached(mIdx, rawParams) {
       const p = normalizeParams(rawParams);
       const key = this._weeklyParamKey(p);
@@ -1021,23 +1075,11 @@ const REF13_26_PID = 15 + 2; // lo=13 (a=3, off=15), hi=26 (b=2 - 0 = 2) -> pid=
       const mcdf = this.monthlyCdfs[mIdx];
       if (!mcdf) return null;
 
-      const prevCdf = this.activeCdf;
-      const prevWin = this.activeWin;
-      const prevComf = this.activeComf;
-      try {
-        this.activeCdf = mcdf;
-        this.activeWin = this.outWinMonthly[mIdx] || null;
-        this.activeComf = this.outComfMonthly[mIdx] || null;
-        const buf = new Float32Array(N_CELLS);
-        this.computeGlobalGrid({ ...p, start: mIdx + 1, end: mIdx + 1, toughWeight: 0 }, { outScores: buf, skipTexture: true });
-        this._weeklyMonthScores[mIdx] = buf;
-        this._weeklyMonthMeta[mIdx] = metaTag;
-        return buf;
-      } finally {
-        this.activeCdf = prevCdf;
-        this.activeWin = prevWin;
-        this.activeComf = prevComf;
-      }
+      const buf = new Float32Array(N_CELLS);
+      this.scoreMonth(mIdx,p,{cdf:mcdf,win:this.outWinMonthly[mIdx],comf:this.outComfMonthly[mIdx]},buf);
+      this._weeklyMonthScores[mIdx] = buf;
+      this._weeklyMonthMeta[mIdx] = metaTag;
+      return buf;
     }
 
     /**
@@ -1048,12 +1090,14 @@ const REF13_26_PID = 15 + 2; // lo=13 (a=3, off=15), hi=26 (b=2 - 0 = 2) -> pid=
       const p = normalizeParams(rawParams);
       const skipAltInTex = Boolean(opts && opts.skipAltitudeInTexture && p.outdoor && p.altExp > 0);
       const br = weekToMonthBracket(week);
-      const s0 = this.ensureMonthlyScoresCached(br.m0, p);
-      const s1 = this.ensureMonthlyScoresCached(br.m1, p);
+      const season = opts?.season;
+      const month = m => season ? season[m].scores : this.ensureMonthlyScoresCached(m,p);
+      const s0 = month(br.m0);
+      const s1 = month(br.m1);
       if (!s0 || !s1) return { ok: false, ms: 0, ...br };
 
-      const sPrev = this.ensureMonthlyScoresCached(br.mPrev, p);
-      const sNext = this.ensureMonthlyScoresCached(br.mNext, p);
+      const sPrev = month(br.mPrev);
+      const sNext = month(br.mNext);
       const useCubic = !!(sPrev && sNext);
 
       const scores = this.gridScores;
@@ -1067,6 +1111,7 @@ const REF13_26_PID = 15 + 2; // lo=13 (a=3, off=15), hi=26 (b=2 - 0 = 2) -> pid=
         const h = elev[cellIdx];
         if (!Number.isFinite(h) || h <= p.altStartM) return scVal;
         if (h > 5100) {
+          if (season) return (1-u)*season[br.m0].peaks.get(cellIdx)+u*season[br.m1].peaks.get(cellIdx);
           const cdf0 = this.monthlyCdfs[br.m0] || this.activeCdf;
           const cdf1 = this.monthlyCdfs[br.m1] || this.activeCdf;
           const f0 = this.scoreCellFull(cellIdx, { ...p, start: br.m0 + 1, end: br.m0 + 1, toughWeight: 0, altExp: 0 }, this.outWinMonthly[br.m0] || null, this.outComfMonthly[br.m0] || null, cdf0).score;
@@ -1088,8 +1133,9 @@ const REF13_26_PID = 15 + 2; // lo=13 (a=3, off=15), hi=26 (b=2 - 0 = 2) -> pid=
 
         for (let k = 0; k < landIdx.length; k++) {
           const i = landIdx[k];
-          const v0 = s0[i];
-          const v1 = s1[i];
+          const slot = season ? k : i;
+          const v0 = s0[slot];
+          const v1 = s1[slot];
           if (!Number.isFinite(v0) || !Number.isFinite(v1)) {
             scores[i] = NaN;
             if (i < 720 * COLS) {
@@ -1098,8 +1144,8 @@ const REF13_26_PID = 15 + 2; // lo=13 (a=3, off=15), hi=26 (b=2 - 0 = 2) -> pid=
             }
             continue;
           }
-          const vp = sPrev[i];
-          const vn = sNext[i];
+          const vp = sPrev[slot];
+          const vn = sNext[slot];
           const raw = (Number.isFinite(vp) && Number.isFinite(vn))
             ? (wM1 * vp + w0 * v0 + w1 * v1 + w2 * vn)
             : ((1 - u) * v0 + u * v1);
@@ -1438,7 +1484,8 @@ const REF13_26_PID = 15 + 2; // lo=13 (a=3, off=15), hi=26 (b=2 - 0 = 2) -> pid=
       const p = normalizeParams(rawParams);
       const weeklyWeek = opts && opts.weeklyWeek != null ? opts.weeklyWeek : null;
       const useDirect = weeklyWeek == null && Boolean(opts && opts.useDirectEval);
-      const liteDiag = Boolean(opts && opts.liteDiag);
+      const season = opts?.season;
+      const liteDiag = Boolean(season || opts?.liteDiag);
       const sortAsc = Boolean(opts && opts.sortAsc);
       const focusCityId = opts && opts.focusCityId != null ? opts.focusCityId : null;
       const cellMap = useDirect ? new Map() : null;
@@ -1542,13 +1589,16 @@ const REF13_26_PID = 15 + 2; // lo=13 (a=3, off=15), hi=26 (b=2 - 0 = 2) -> pid=
       for (let ci = 0; ci < cities.length; ci++) {
         const city = cities[ci];
         const zList = city.zones;
-        const scoredZones = new Array(zList.length);
+        // Animated ranks need scores and population shares only. Reuse the
+        // city/zone records to avoid tens of thousands of objects per frame.
+        const prior = season && opts.previous?.get(city.id);
+        const scoredZones = prior ? prior.scoredZones : new Array(zList.length);
         let all100Num = 0, all100Den = 0;
         let aggLT = 0, aggLR = 0, aggLA = 0, aggLE = 0, aggDays2 = 0, aggTrip2 = 0, aggHN = 0, aggPM = 0, pmW = 0;
         let aggAltPow = 0, aggElev = 0;
 
         for (let zi = 0; zi < zList.length; zi++) {
-          const z = zList[zi];
+          const z = zList[prior ? scoredZones[zi].zi : zi];
           const gIdx = z[0] * COLS + z[1];
           const zElev = Number.isFinite(z[7]) ? z[7] : null;
           const gridEl = this.elevGrid ? this.elevGrid[gIdx] : 0;
@@ -1558,7 +1608,16 @@ const REF13_26_PID = 15 + 2; // lo=13 (a=3, off=15), hi=26 (b=2 - 0 = 2) -> pid=
           let sc;
           if (weeklyWeek != null) {
             const gridSc = Number.isFinite(scores[gIdx]) ? scores[gIdx] : 0;
-            if (!liteDiag) {
+            if (season) {
+              sc = gridSc;
+              if (needElevRescore && season[weeklyBr.m0].zones.has(z)) {
+                const {mPrev,m0,m1,mNext,u} = weeklyBr;
+                const u2=u*u, u3=u2*u;
+                sc = Math.max(0,Math.min(100,.5*((-u+2*u2-u3)*season[mPrev].zones.get(z)
+                  +(2-5*u2+3*u3)*season[m0].zones.get(z)+(u+4*u2-3*u3)*season[m1].zones.get(z)
+                  +(-u2+u3)*season[mNext].zones.get(z))));
+              }
+            } else if (!liteDiag) {
               f = getWeeklyDetail(gIdx, gridSc, needElevRescore ? zElev : null);
               sc = (needElevRescore || !Number.isFinite(scores[gIdx])) ? f.score : gridSc;
             } else if (needElevRescore) {
@@ -1588,6 +1647,15 @@ const REF13_26_PID = 15 + 2; // lo=13 (a=3, off=15), hi=26 (b=2 - 0 = 2) -> pid=
           const wPct = z[2];
           all100Num += sc * wPct;
           all100Den += wPct;
+          if (season) {
+            const item = scoredZones[zi] ??= {zi,row:z[0],col:z[1],popPct:wPct,largestKm2:z[3],
+              nCells:z[4],waterPct:z[5],tz:z[6],elevM:el,zElev};
+            item.score = sc;
+            item.inTop30 = false;
+            item.top30Share = 0;
+            aggElev += el*wPct;
+            continue;
+          }
 
           const det = f || emptyDetail(sc);
           const ap = altPowOf(det);
@@ -1624,7 +1692,7 @@ const REF13_26_PID = 15 + 2; // lo=13 (a=3, off=15), hi=26 (b=2 - 0 = 2) -> pid=
         }
 
         if (scoredZones.length > 1) {
-          scoredZones.sort((a, b) => b.score - a.score || b.popPct - a.popPct);
+          scoredZones.sort((a, b) => b.score - a.score || b.popPct - a.popPct || a.zi - b.zi);
         }
 
         let rem = 30.0, top30Acc = 0.0, usedPop = 0.0;
@@ -1640,6 +1708,10 @@ const REF13_26_PID = 15 + 2; // lo=13 (a=3, off=15), hi=26 (b=2 - 0 = 2) -> pid=
             usedPop += take;
             z.inTop30 = true;
             z.top30Share = take / 30.0;
+            if (season) {
+              tElev += take*z.elevM;
+              continue;
+            }
             const gIdx = z.row * COLS + z.col;
             tLT += take * z.detail.lossThermal;
             tLR += take * z.detail.lossRain;
@@ -1661,6 +1733,18 @@ const REF13_26_PID = 15 + 2; // lo=13 (a=3, off=15), hi=26 (b=2 - 0 = 2) -> pid=
         const all100Score = all100Den > 0 ? all100Num / all100Den : scoredZones[0].score;
         const maxZoneScore = scoredZones[0].score;
         const displayScore = cityRule === 'top30' ? top30Score : cityRule === 'max' ? maxZoneScore : all100Score;
+        if (season) {
+          const entry = prior || {city,scoredZones,diag:{}};
+          entry.bestZone = scoredZones[0];
+          entry.score = displayScore;
+          entry.top30Score = top30Score;
+          entry.all100Score = all100Score;
+          entry.maxZoneScore = maxZoneScore;
+          entry.diag.elevM = cityRule==='top30' && usedPop>0 ? tElev/usedPop :
+            cityRule==='max' || !all100Den ? entry.bestZone.elevM : aggElev/all100Den;
+          results[ci] = entry;
+          continue;
+        }
         const bz = scoredZones[0].detail;
         const bzIdx = scoredZones[0].row * COLS + scoredZones[0].col;
         const bzElev = Number.isFinite(scoredZones[0].elevM) ? scoredZones[0].elevM : (this.elevGrid ? this.elevGrid[bzIdx] : 0);
@@ -1712,7 +1796,7 @@ const REF13_26_PID = 15 + 2; // lo=13 (a=3, off=15), hi=26 (b=2 - 0 = 2) -> pid=
         }
         results[i].rank = rnk;
         if (weeklyWeek != null && liteDiag) {
-          if (i < 40 || (focusCityId != null && results[i].city.id === focusCityId)) {
+          if (!season && (i < 40 || (focusCityId != null && results[i].city.id === focusCityId))) {
             hydrateWeeklyEntry(results[i]);
           }
         } else if (focusCityId != null && results[i].city.id === focusCityId && results[i].diag && !Number.isFinite(results[i].diag.pm25)) {
