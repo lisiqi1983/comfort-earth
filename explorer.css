@@ -730,3 +730,8 @@ button.on,.seg button.on,#leftTabSwitch button.on,#rankViewSwitch button.on{back
   #langSelect{max-width:64px;font-size:12px}
   .header-right{gap:2px}
 }
+@media(min-width:1001px) and (min-height:561px){
+  #stage #leftDock.collapsed ~ .stage-tools{top:auto;bottom:var(--edge);left:var(--edge)}
+  #stage #leftDock:is(.collapsed,:not(.collapsed)) ~ #rightDock:is(.collapsed,:not(.collapsed)) ~ #hudBottom{left:50%;right:auto;bottom:var(--edge)}
+  #stage #rightDock.collapsed ~ #dnaCard{left:var(--edge);right:auto}
+}
