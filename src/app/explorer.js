@@ -21,25 +21,26 @@ const paths = {
   pin:'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0m-5 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
   tilt:'M2 19 9 6l5 9 3-5 5 9zM7 10l2 1.5 2-1.5',
   rotate:'M5 7a9 9 0 1 1-1.5 8M5 2v5h5M10 8v8l6-4z',
-  plus:'M5 12h14M12 5v14',minus:'M5 12h14'
+  plus:'M5 12h14M12 5v14',minus:'M5 12h14',
+  guides:'M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z'
 };
 function glyph(key) {
   return '<svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="'+paths[key]+'"/></svg>';
 }
 const labels = {
-  'zh-Hans':'地球|榜单|偏好|对比|完整榜单|筛选|搜索全球城市|正在绘制地球…|正在更新…|全年|链接已复制|复制链接|查找城市|输入城市名或国家|座|数据暂时不可用，点击重试|最近查看|暂无匹配城市|全球|历史气候',
-  'zh-Hant':'地球|榜單|偏好|對比|完整榜單|篩選|搜尋全球城市|正在繪製地球…|正在更新…|全年|連結已複製|複製連結|搜尋城市|輸入城市名或國家|座|暫時無法讀取，點選重試|最近查看|無匹配城市|全球|歷史氣候',
-  en:'Globe|Rankings|Settings|Compare|View all|Filters|Search cities worldwide|Drawing Earth…|Updating…|All year|Link copied|Copy link|Find a city|Search cities or countries|cities|Could not load data. Tap to retry.|Recently viewed|No cities found|World|Climate',
-  es:'Tierra|Ranking|Ajustes|Comparar|Ver todo|Filtros|Buscar ciudades|Cargando…|Actualizando…|Todo el año|Enlace copiado|Copiar enlace|Buscar|Ciudad o país|ciudades|Toca para reintentar|Recientes|Sin resultados|Mundo|Clima',
-  fr:'Globe|Classement|Réglages|Comparer|Tout voir|Filtres|Rechercher une ville|Chargement…|Actualisation…|Année|Lien copié|Copier le lien|Rechercher|Ville ou pays|villes|Réessayer|Villes récentes|Aucun résultat|Monde|Climat',
-  de:'Erde|Rangliste|Optionen|Vergleich|Alle|Filter|Stadt suchen|Lädt…|Lädt…|Ganzjährig|Link kopiert|Link kopieren|Suche|Stadt oder Land|Städte|Erneut versuchen|Verlauf|Keine Treffer|Welt|Klima',
-  ja:'地球|順位|設定|比較|すべて|絞り込み|都市を検索|読み込み中…|更新中…|通年|リンクをコピーしました|リンクをコピー|都市検索|都市名または国名|都市|再試行|履歴|該当なし|世界|気候',
-  ko:'지구|순위|설정|비교|전체|필터|도시 검색|불러오는 중…|갱신 중…|연간|링크 복사됨|링크 복사|검색|도시 또는 국가|도시|다시 시도|최근|결과 없음|세계|기후',
-  pt:'Globo|Ranking|Ajustes|Comparar|Ver tudo|Filtros|Buscar cidades|Carregando…|Atualizando…|Ano todo|Link copiado|Copiar link|Buscar|Cidade ou país|cidades|Tente novamente|Recentes|Sem resultados|Mundo|Clima',
-  ar:'الأرض|الترتيب|الإعدادات|مقارنة|عرض الكل|تصفية|ابحث عن مدينة|تحميل…|تحديث…|السنة|تم النسخ|نسخ الرابط|بحث|مدينة أو دولة|مدينة|أعد المحاولة|الأخيرة|لا نتائج|العالم|المناخ',
-  ru:'Земля|Рейтинг|Опции|Сравнить|Все|Фильтры|Поиск города|Загрузка…|Обновление…|Весь год|Ссылка скопирована|Копировать|Поиск|Город или страна|городов|Повторить|Недавние|Нет результатов|Мир|Климат'
+  'zh-Hans':'地球|榜单|偏好|对比|完整榜单|筛选|搜索全球城市|正在绘制地球…|正在更新…|全年|链接已复制|复制链接|查找城市|输入城市名或国家|座|数据暂时不可用，点击重试|最近查看|暂无匹配城市|全球|历史气候|城市指南',
+  'zh-Hant':'地球|榜單|偏好|對比|完整榜單|篩選|搜尋全球城市|正在繪製地球…|正在更新…|全年|連結已複製|複製連結|搜尋城市|輸入城市名或國家|座|暫時無法讀取，點選重試|最近查看|無匹配城市|全球|歷史氣候|城市指南',
+  en:'Globe|Rankings|Settings|Compare|View all|Filters|Search cities worldwide|Drawing Earth…|Updating…|All year|Link copied|Copy link|Find a city|Search cities or countries|cities|Could not load data. Tap to retry.|Recently viewed|No cities found|World|Climate|City guides',
+  es:'Tierra|Ranking|Ajustes|Comparar|Ver todo|Filtros|Buscar ciudades|Cargando…|Actualizando…|Todo el año|Enlace copiado|Copiar enlace|Buscar|Ciudad o país|ciudades|Toca para reintentar|Recientes|Sin resultados|Mundo|Clima|Guías',
+  fr:'Globe|Classement|Réglages|Comparer|Tout voir|Filtres|Rechercher une ville|Chargement…|Actualisation…|Année|Lien copié|Copier le lien|Rechercher|Ville ou pays|villes|Réessayer|Villes récentes|Aucun résultat|Monde|Climat|Guides',
+  de:'Erde|Rangliste|Optionen|Vergleich|Alle|Filter|Stadt suchen|Lädt…|Lädt…|Ganzjährig|Link kopiert|Link kopieren|Suche|Stadt oder Land|Städte|Erneut versuchen|Verlauf|Keine Treffer|Welt|Klima|Guides',
+  ja:'地球|順位|設定|比較|すべて|絞り込み|都市を検索|読み込み中…|更新中…|通年|リンクをコピーしました|リンクをコピー|都市検索|都市名または国名|都市|再試行|履歴|該当なし|世界|気候|都市ガイド',
+  ko:'지구|순위|설정|비교|전체|필터|도시 검색|불러오는 중…|갱신 중…|연간|링크 복사됨|링크 복사|검색|도시 또는 국가|도시|다시 시도|최근|결과 없음|세계|기후|도시 가이드',
+  pt:'Globo|Ranking|Ajustes|Comparar|Ver tudo|Filtros|Buscar cidades|Carregando…|Atualizando…|Ano todo|Link copiado|Copiar link|Buscar|Cidade ou país|cidades|Tente novamente|Recentes|Sem resultados|Mundo|Clima|Guias',
+  ar:'الأرض|الترتيب|الإعدادات|مقارنة|عرض الكل|تصفية|ابحث عن مدينة|تحميل…|تحديث…|السنة|تم النسخ|نسخ الرابط|بحث|مدينة أو دولة|مدينة|أعد المحاولة|الأخيرة|لا نتائج|العالم|المناخ|أدلة المدن',
+  ru:'Земля|Рейтинг|Опции|Сравнить|Все|Фильтры|Поиск города|Загрузка…|Обновление…|Весь год|Ссылка скопирована|Копировать|Поиск|Город или страна|городов|Повторить|Недавние|Нет результатов|Мир|Климат|Гиды'
 };
-const keys='map board prefs compare more filters search loading updating year copied share find placeholder cities retry recent none world climate'.split(' ');
+const keys='map board prefs compare more filters search loading updating year copied share find placeholder cities retry recent none world climate guides'.split(' ');
 export function viewportInsets(){
   if(narrow.matches) return {leftPad:6,rightPad:6};
   return {
@@ -101,6 +102,12 @@ export function installExplorer(app,I,places,selectGaz){
     $('clearFind').setAttribute('aria-label',I.t('btn.close'));
     tag.textContent=ui.climate+'  2006–2025';
     $('brandHome').title=ui.world;
+    const guide=$('guideLink');
+    if(guide){
+      guide.href=I.getLang().startsWith('zh')?'/zh/':'/en/';
+      guide.title=ui.guides;
+      guide.setAttribute('aria-label',ui.guides);
+    }
     if (ready) {
       refresh();
     }

@@ -294,6 +294,21 @@ class Guide:
             section = f'<section><h2>{self.t("全年得分接近的城市", "Similar annual scores")}</h2>{self.rows(others)}</section>'
         return self.chart(group) + self.pair_links(related) + section
 
+    def breadcrumb_ld(self, group, canonical):
+        items = [
+            {"@type": "ListItem", "position": 1, "name": "Comfort Earth", "item": BASE + "/"},
+            {"@type": "ListItem", "position": 2, "name": self.directory, "item": BASE + self.home},
+        ]
+        if group:
+            label = group[0][self.lang] if len(group) == 1 else self.t("和", " vs ").join(c[self.lang] for c in group)
+            items.append({"@type": "ListItem", "position": 3, "name": label, "item": canonical})
+        data = {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": items,
+        }
+        return json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+
     def html(self, group, title, description, image):
         path = route(group)
         canonical = BASE + self.home + path
@@ -303,6 +318,9 @@ class Guide:
         about = self.t(
             f"依据 {year} 年当地 07:00–22:00 的逐时通用热气候指数（UTCI）评分。体感偏离 9–26 °C 越远、持续越久，扣分越多。全城按人口加权，满分 100，先排序再四舍五入。体感分不计降雨和空气质量。本页仅反映历史气候，不提供实时预报或医疗建议。",
             f"Scores use the hourly Universal Thermal Climate Index (UTCI) from 07:00 to 22:00 local time, {year}. Longer and larger departures from 9–26 °C reduce the score. We weight areas by population and round after ranking. This score excludes rain and air quality. These historical data do not provide forecasts or medical advice.")
+        customize = self.t(
+            "打开交互地球可自定义你的偏爱温度区间，或切换至「旅游」（计入降雨与连续出门窗口）与「宜居」（按城市前 30% 人口叠加 PM2.5 空气质量、海拔与闷热夜权重）模式。",
+            "Open the interactive globe to customize your preferred temperature range or switch to Travel (rainfall and outing windows) and Living (PM2.5 air quality, elevation, and hot nights across the best 30% of residents).")
         return f"""<!doctype html>
 <html lang="{LOCALES[self.lang]}"><head>
 <meta charset="utf-8">
@@ -325,6 +343,7 @@ class Guide:
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="{title}">
 <meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{self.breadcrumb_ld(group, canonical)}</script>
 <link rel="icon" href="/icon.svg">
 <link rel="stylesheet" href="/pages/guide.css">
 <script type="module">import {{ trackLanding }} from '/src/metrics.js'; trackLanding();</script>
@@ -333,7 +352,7 @@ class Guide:
 <a href="{self.home}">{self.directory}</a>
 <a class="swap" href="{swap}" lang="{LOCALES[alt]}">{self.t("English", "中文")}</a></nav></header>
 <main>{self.hero(group)}{self.contents(group)}
-<section class="method"><h2>{self.t("分数怎么算？", "How scoring works")}</h2><p>{about}</p>
+<section class="method"><h2>{self.t("分数怎么算？", "How scoring works")}</h2><p>{about}</p><p>{customize}</p>
 <p>© 2026 Comfort Earth · CC BY 4.0 · v23 · ERA5 / NASA POWER · UN WUP / GHS-WUP · Natural Earth
 <a href="/credits.html">{self.t("数据来源与许可", "Data credits and licences")} ↗</a></p></section>
 </main><footer><a href="{self.home}">{self.directory} →</a>
