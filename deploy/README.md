@@ -4,7 +4,7 @@ Deploy only the static files listed below into the document root.
 Keep the Python tools, private database, service definitions, Git directory
 and certificates outside it.
 
-* index.html, credits.html, styles.css, explorer.css, icon.svg and decode_worker.js
+* index.html, credits.html and icon.svg
 * src/, locales/, vendor/, installed data/, plus the .mjs and .wasm files in grid/
 * zh/, en/, pages/, robots.txt and sitemap.xml from the **generated site/**
   directory for the city guides. Use the [build instructions](../README.md#city-guides).

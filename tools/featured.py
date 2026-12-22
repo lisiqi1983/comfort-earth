@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from preview import Server, Preview
+from tools.preview import Server, Preview
 
 # Stable, explicitly curated routing and display names. Unit of population is people.
 NAMES = """11738 Shanghai

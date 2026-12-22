@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from preview import Preview, Server
+from tools.preview import Preview, Server
 
 
 def exercise(browser, base, mobile, *, ui_only=False):

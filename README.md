@@ -63,16 +63,16 @@ The [v1.7.0 release](https://github.com/lisiqi1983/comfort-earth/releases/tag/v1
 | [comfort-earth-v23-terrain.zip](https://github.com/lisiqi1983/comfort-earth/releases/download/v1.0.0/comfort-earth-v23-terrain.zip) | 3,854 terrain files and their spatial index |
 | [comfort-earth-v23-water.zip](https://github.com/lisiqi1983/comfort-earth/releases/download/v1.7.0/comfort-earth-v23-water.zip) | Three levels of permanent water masks for close views |
 
-See the [place name audit](tools/README.md) for checks on city labels, and [DATA.md](DATA.md) for exact binary layouts (`CEW1`, GridFurl, and `centres.json.gz`).
+See the [place name audit](tools/README.md) for checks on city labels, and [docs/DATA.md](docs/DATA.md) for exact binary layouts (`CEW1`, GridFurl, and `centres.json.gz`).
 
 ## Run locally
 
 Use Python 3.11 or newer and a WebGL 2 browser. Download the four website archives to the repository root. The script verifies [SHA256SUMS](SHA256SUMS) and installs the data. It does not contact any service.
 
 ```sh
-python install_data.py
-python verify.py
-python preview.py
+python tools/install_data.py
+python tests/verify.py
+python tools/preview.py
 ```
 
 Open http://127.0.0.1:8771/ in your browser. All assets are same-origin. The production website runs on DigitalOcean, independent of GitHub Pages.
@@ -98,7 +98,7 @@ python -m playwright install chromium
 python tests/verify_browser.py
 ```
 
-Set `COMFORT_CHROMIUM` to use a specific Chromium executable. If the close-up water archive is unavailable, `python tests/verify_browser.py --ui-only` runs the desktop and mobile checks without the close-up water test. With `python preview.py` running, execute `python tests/verify_share.py http://127.0.0.1:8771/` to test fresh browser contexts on both sides of a share. Run `python -B deploy/test_metrics.py` to check the optional analytics using synthetic data.
+Set `COMFORT_CHROMIUM` to use a specific Chromium executable. If the close-up water archive is unavailable, `python tests/verify_browser.py --ui-only` runs the desktop and mobile checks without the close-up water test. With `python tools/preview.py` running, execute `python tests/verify_share.py http://127.0.0.1:8771/` to test fresh browser contexts on both sides of a share. Run `python -B deploy/test_metrics.py` to check the optional analytics using synthetic data.
 
 ## Repository layout
 
@@ -106,15 +106,17 @@ Set `COMFORT_CHROMIUM` to use a specific Chromium executable. If the close-up wa
 | --- | --- |
 | `src/algo/` | UTCI/rain/PM2.5/altitude scoring engine, spec, and optional WebGL GPU climate evaluator |
 | `src/render/` | WebGL 2 globe engine, shaders, camera, tile pyramid, raster caches, and 2D overlays |
-| `src/data/` | Climate source loader, shard cache, terrain/carto codecs, and Web Workers (`CEW1` water, DEM, vector) |
+| `src/data/` | Climate source loader, shard cache, terrain/carto codecs, and Web Workers (`decode_worker.js`, `CEW1` water, DEM, vector) |
+| `src/styles/` | Core (`styles.css`) and explorer (`explorer.css`) stylesheets |
 | `src/app/` | UI controller, i18n, city comparison, explorer panels, share links, and QR poster builder |
 | `src/export/` | On-demand CSV/GridFurl archive export dialog and worker |
 | `grid/` | GridFurl sparse-climate readers (`.mjs`, `.py`) and C → WebAssembly projection (`quarter.c` / `quarter.wasm`) |
 | `locales/` | 11 UI translation dictionaries (`en`, `zh-Hans`, `zh-Hant`, `es`, `fr`, `de`, `ja`, `ko`, `ar`, `pt`, `ru`) |
 | `pages/` | Static guide snapshot (`featured.json`), artwork generator, CSS, search helper, and `llms.txt` |
-| `tests/` | End-to-end Playwright browser regression (`verify_browser.py`) and share round-trip tests (`verify_share.py`) |
+| `docs/` | Technical data layout (`DATA.md`) and README visual assets |
+| `tests/` | Data/HTTP verifier (`verify.py`), Playwright browser regression (`verify_browser.py`), and share tests (`verify_share.py`) |
 | `deploy/` | Production Nginx config, systemd unit, and privacy-preserving first-party metrics collector |
-| `tools/` | Static guide builder, river/shoreline/water builders, featured snapshot script, and place-name audits |
+| `tools/` | Data installer, local preview server, static guide/river/shoreline/water builders, featured snapshot, and audits |
 
 ## Interpretation
 
@@ -122,7 +124,7 @@ The ranking describes modelled outdoor conditions. The same place can score diff
 
 ## Inside the project
 
-* [Data layout and build notes](DATA.md) describe the archive schema, grid, and scoring code.
+* [Data layout and build notes](docs/DATA.md) describe the archive schema, grid, and scoring code.
 * [Deployment](deploy/README.md) explains HTTP range requests and optional first-party statistics.
 * [Tools and audits](tools/README.md) cover place-name audits and rebuilding the ESA WorldCover water masks.
 * [Data credits and privacy](https://comfortearth.org/credits.html) apply to the public website. A local preview does not send analytics events to the public site.

@@ -8,7 +8,7 @@ record their settings in metadata.json. Credit the sources in SOURCES.txt.
 
 ## Inspect the city inventory
 
-The four website archives share a data/ directory. install_data.py verifies
+The four website archives share a data/ directory. tools/install_data.py verifies
 the archive digests before extracting the listed data members and checks each
 file digest. No Git LFS checkout or API key is needed.
 
@@ -44,7 +44,7 @@ comparisons and exports. The database supplies Simplified Chinese labels, alias
 keys, optional Latin display names and a small search-only character map.
 Traditional Chinese and eight other locale dictionaries are requested on demand.
 The optional `search_aliases` dictionary maps positive IDs to lists of lookup
-terms. The grouping code includes [reviewed geographic corrections](SOURCES.md#reviewed-place-labels-in-13).
+terms. The grouping code includes [reviewed geographic corrections](../SOURCES.md#reviewed-place-labels-in-13).
 The original centre name is retained for research. Names missing a local version
 fall back to a readable Latin or source name. Some smaller places use editorial
 transliterations or a label for the surrounding area.
@@ -61,11 +61,11 @@ the display language does not change the ID, grid cells or population weights.
 * data/gridfurl/v23/delivery.json describes 49 fields including annual and
   monthly UTCI distributions, four five-year periods, outdoor conditions,
   PM2.5, precipitation and elevation. Check each field's layout and unit.
-  PM2.5 uses the 2020–2024 period. See [upstream details](SOURCES.md).
-* The site archives use the sparse-climate-v1 layout. The [catalogue](grid/catalog.mjs),
-  [reader](grid/read.mjs) and [projection](grid/basis.mjs) interpret the
+  PM2.5 uses the 2020–2024 period. See [upstream details](../SOURCES.md).
+* The site archives use the sparse-climate-v1 layout. The [catalogue](../grid/catalog.mjs),
+  [reader](../grid/read.mjs) and [projection](../grid/basis.mjs) interpret the
   data and coefficients. The rhythm directory holds two sets of 4,140 local
-  chart blocks. The [scoring engine](src/algo/scoring_engine.js) implements
+  chart blocks. The [scoring engine](../src/algo/scoring_engine.js) implements
   the scoring choices, with optional GPU acceleration.
 * The terrain directory includes 3,854 files and an index up to zoom 9.
   The 64 zone groups provide city overlays. The search gazetteer is separate
@@ -83,7 +83,7 @@ The city archives from v1.4 onward include the refined shores. To reproduce the
 layer, start with the `data/hydro_v1.bin.gz` file from the
 [v1.3 city archive](https://github.com/lisiqi1983/comfort-earth/releases/download/v1.3.0/comfort-earth-v23-cities.zip).
 Place it under `data/` alongside the installed manifest. The builder requires
-Shapely 2 and the [HydroLAKES v1.0](SOURCES.md#map-layers) extract used for the water layer.
+Shapely 2 and the [HydroLAKES v1.0](../SOURCES.md#map-layers) extract used for the water layer.
 
 ```sh
 python tools/build_shorelines.py path/to/hydrolakes_v10_ge5km2.jsonl.gz
@@ -119,7 +119,7 @@ the southwest corner. All rows run west to east, starting in the north.
   end offset. The low 30 bits give a byte offset from the payload start.
   The top two bits encode a mixed block (0), all other cover (1), permanent
   water (2) or missing data (3). Uniform blocks have no payload.
-* Each mixed block contains the [categorical bitstream](src/data/workers/shore.mjs)
+* Each mixed block contains the [categorical bitstream](../src/data/workers/shore.mjs)
   and its little-endian Adler-32. The decoder returns 0 for other cover, 1
   for permanent water and 2 for unknown. Missing data never defines a bank.
   The renderer filters narrow gaps and shades an approximate distance field.
@@ -150,7 +150,7 @@ python tools/water_pack.py cover.json output SOURCES.md comfort-earth-v23-water.
 node tools/test-water.mjs
 ```
 
-See [attribution and reuse terms](SOURCES.md) when redistributing extracts.
+See [attribution and reuse terms](../SOURCES.md) when redistributing extracts.
 
 ## Rebuild river geometry
 
@@ -164,7 +164,7 @@ python tools/build_rivers.py ne_10m_rivers_lake_centerlines_scale_rank.zip data/
 
 The builder joins line segments and trims overlaps at lakes. It preserves
 the lake and glacier sections. Use the resulting file as
-`data/hydro_shores.bin.gz` and run `python verify.py`. The lines are
+`data/hydro_shores.bin.gz` and run `python tests/verify.py`. The lines are
 generalized cartography. Stroke width is illustrative.
 
 ## Update the WebAssembly projection
@@ -177,6 +177,6 @@ clang -target wasm32 -O3 -ffp-contract=off -ffreestanding -nostdlib -c grid/quar
 wasm-ld --no-entry --strip-all --export=project --export=order --export=a --export=b --export=c --export=d --export=weight --export=events --export=literals --export=scores --export=penalty --export=v quarter.o -o grid/quarter.wasm
 ```
 
-After a change, run `python verify.py` and compare the exported scores with a
+After a change, run `python tests/verify.py` and compare the exported scores with a
 known reference for the same parameters. With data v23, annual 9–26 °C thermal
 comfort and default weights, Malé ranks 5,974th with a citywide score of 80.60.

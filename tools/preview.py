@@ -3,18 +3,22 @@ import argparse
 import gzip
 import http.server
 import mimetypes
+import sys
 import urllib.parse
 from pathlib import Path
 from functools import lru_cache
 
+APP = Path(__file__).resolve().parent.parent
+if str(APP) not in sys.path:
+    sys.path.insert(0, str(APP))
+
 from grid.http_grid import serve_grid
 
-APP = Path(__file__).resolve().parent
 PORT = 8771
 TYPES = {".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm",
          ".html": "text/html;charset=utf-8", ".css": "text/css", ".gz": "application/octet-stream",
          ".json": "application/json"}
-ROOT_FILES = {"index.html", "credits.html", "styles.css", "explorer.css", "decode_worker.js", "icon.svg"}
+ROOT_FILES = {"index.html", "credits.html", "icon.svg"}
 
 
 @lru_cache(maxsize=32)

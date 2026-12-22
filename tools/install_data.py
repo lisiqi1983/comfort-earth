@@ -5,7 +5,7 @@ import zipfile
 import shutil
 import tempfile
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def digest(path):

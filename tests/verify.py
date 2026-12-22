@@ -3,13 +3,17 @@ import gzip
 import hashlib
 import json
 import re
+import sys
 from pathlib import Path
 from threading import Thread
 from urllib.request import Request, urlopen
 
-from preview import Preview, Server
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
-ROOT = Path(__file__).resolve().parent
+from tools.preview import Preview, Server
+
 DATA = ROOT / "data"
 
 

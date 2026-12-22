@@ -24,7 +24,7 @@ function getWorker() {
   if (workerBroken || typeof Worker === 'undefined') return null;
   try {
     if (workers.length < WORKER_COUNT) {
-      const workerUrl = new URL('../../decode_worker.js', import.meta.url);
+      const workerUrl = new URL('./workers/decode_worker.js', import.meta.url);
       const w = new Worker(workerUrl, {type:'module'});
       workerPending.set(w, 0);
       w.onmessage = (ev) => {

@@ -1,5 +1,5 @@
 // A compiled WebAssembly.Module is shared by all workers in a tab.
-import {decodeField} from './grid/read.mjs';
+import {decodeField} from '../../../grid/read.mjs';
 
 self.onmessage = async (ev) => {
   const {id,type,buffer,module,spec,projection} = ev.data || {};
