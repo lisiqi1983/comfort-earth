@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use the Comfort Earth software, rankings, or derived dataset, please cite this repository and retain upstream dataset credits from SOURCES.md."
+title: "Comfort Earth: Global Outdoor Thermal Comfort Map and 12,140-City Dataset (2006–2025)"
+version: "1.7.0"
+date-released: "2026-12-21"
+url: "https://comfortearth.org/"
+repository-code: "https://github.com/lisiqi1983/comfort-earth"
+license: MIT
+authors:
+  - name: "Comfort Earth contributors"
+keywords:
+  - climate
+  - thermal-comfort
+  - utci
+  - era5
+  - webgl
+  - open-data
+  - geospatial
