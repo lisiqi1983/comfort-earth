@@ -242,7 +242,7 @@
   "dna.kpi.airPm": "Ar (PM {pm})",
   "dna.kpi.hotNights": "Noites ≥25°C",
   "dna.kpi.hotUnit": "{v}n",
-  "dna.lossTitle": "4 Fatores de Perda (base 100)",
+  "dna.lossTitle": "Composição de 4 Fatores",
   "dna.lossRem": "Líq. {sc}{tough}",
   "dna.lossTough": "· Pior {m} ({val})",
   "dna.leg.t": "Térm −{v}",

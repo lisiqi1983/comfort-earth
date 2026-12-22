@@ -242,7 +242,7 @@
   "dna.kpi.airPm": "Luft (PM {pm})",
   "dna.kpi.hotNights": "Nächte ≥25°C",
   "dna.kpi.hotUnit": "{v}N",
-  "dna.lossTitle": "4-Faktoren-Abzug (Basis 100)",
+  "dna.lossTitle": "4-Faktoren-Wertung",
   "dna.lossRem": "Netto {sc}{tough}",
   "dna.lossTough": "· Härtestes {m} ({val})",
   "dna.leg.t": "Therm −{v}",

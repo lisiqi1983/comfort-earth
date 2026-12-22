@@ -239,7 +239,7 @@
   "dna.kpi.airPm": "Air (PM {pm})",
   "dna.kpi.hotNights": "Hot Nights/Yr",
   "dna.kpi.hotUnit": "{v}n",
-  "dna.lossTitle": "4-Factor Loss Breakdown (from 100)",
+  "dna.lossTitle": "4-Factor Score Breakdown",
   "dna.lossRem": "Net {sc}{tough}",
   "dna.lossTough": "· Toughest {m} ({val})",
   "dna.leg.t": "Therm −{v}",

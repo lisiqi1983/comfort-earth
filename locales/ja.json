@@ -242,7 +242,7 @@
   "dna.kpi.airPm": "空気 (PM {pm})",
   "dna.kpi.hotNights": "熱帯夜/年",
   "dna.kpi.hotUnit": "{v}夜",
-  "dna.lossTitle": "4要因減点内訳（100点基準）",
+  "dna.lossTitle": "4要因スコア内訳",
   "dna.lossRem": "残 {sc}{tough}",
   "dna.lossTough": "· 最厳寒 {m}月 ({val})",
   "dna.leg.t": "熱 -{v}",

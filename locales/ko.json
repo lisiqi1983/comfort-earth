@@ -242,7 +242,7 @@
   "dna.kpi.airPm": "공기 (PM {pm})",
   "dna.kpi.hotNights": "열대야/년",
   "dna.kpi.hotUnit": "{v}박",
-  "dna.lossTitle": "4요인 감점 분해 (100점 기준)",
+  "dna.lossTitle": "4요인 점수 구성",
   "dna.lossRem": "잔여 {sc}{tough}",
   "dna.lossTough": "· 혹한 {m}월 ({val})",
   "dna.leg.t": "열 -{v}",

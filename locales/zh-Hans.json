@@ -239,7 +239,7 @@
   "dna.kpi.airPm": "空气 (PM {pm})",
   "dna.kpi.hotNights": "≥25°C 闷热夜/年",
   "dna.kpi.hotUnit": "{v}晚",
-  "dna.lossTitle": "四因子扣分拆解（100分基准）",
+  "dna.lossTitle": "四因子得分拆解",
   "dna.lossRem": "余 {sc}{tough}",
   "dna.lossTough": "· 最难熬 {m}月起 ({val})",
   "dna.leg.t": "热 -{v}",
