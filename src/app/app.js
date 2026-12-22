@@ -2754,6 +2754,14 @@ export function initEarthApp(deps) {
 
   async function boot() {
     const uiReady = I18N.initLangAsync(null, { deferPlacePatch: true });
+    uiReady.then(() => {
+      I18N.applyDom();
+      if ($('langSelect')) $('langSelect').value = I18N.getLang();
+      document.dispatchEvent(new Event('earth:lang'));
+      document.documentElement.classList.remove('i18n-pending');
+    }, () => {
+      document.documentElement.classList.remove('i18n-pending');
+    });
     const manifest = await manifestReady;
     state.manifest = manifest;
     climate = new ClimateSource(manifest, loadGrid, comfort);

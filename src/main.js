@@ -45,6 +45,7 @@ try {
     CityCompareController,
   });
 } catch (error) {
+  document.documentElement.classList.remove('i18n-pending');
   const el=document.getElementById('waiting');
   const zh=(new URL(location.href).searchParams.get('lang')||navigator.language).startsWith('zh');
   el.textContent=zh?'无法显示地球。请用支持 WebGL 2 的浏览器打开，并开启图形加速。点击重试。':'Globe unavailable. Enable graphics acceleration in a WebGL 2 browser. Tap to retry.';
