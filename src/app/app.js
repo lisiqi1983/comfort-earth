@@ -156,7 +156,7 @@ export function initEarthApp(deps) {
     // Cache the projected control rectangles with the rest of the layout.
     const stage=$('stage').getBoundingClientRect();
     const obstacles=[];
-    for(const control of document.querySelectorAll('.stage-tools,.hud-pill,#bookmarks,#modeSwitch,#miniSwitch')){
+    for(const control of document.querySelectorAll('.stage-tools,.hud-pill,#modeSwitch,#miniSwitch')){
       const box=control.getBoundingClientRect();
       if(!box.width || !box.height || box.bottom<=stage.top || box.top>=stage.bottom)continue;
       obstacles.push([box.left-stage.left-4,box.top-stage.top-4,
@@ -2503,28 +2503,7 @@ export function initEarthApp(deps) {
       $('pitchVal').textContent = b.pitch + '°';
     };
 
-    // Bookmarks & Tools
-    const prewarmBookmark = (e) => {
-      const btn = e.target?.closest?.('[data-fly]');
-      if (!btn) return;
-      const b = BOOKMARKS[btn.dataset.fly];
-      if (b && Number.isFinite(b.lat) && Number.isFinite(b.lon)) {
-        const destZ = typeof engine3d.getCenterZoom === 'function'
-          ? engine3d.getCenterZoom(b.lat, b.dist || 2.35)
-          : clamp(Math.round(2.8 + Math.log2(2.8 / Math.max(0.0018, b.dist || 2.35))), 1, 9);
-        state.terrainStore?.ensureRegionForLatLon?.(b.lat, b.lon, destZ);
-      }
-    };
-    $('bookmarks').onpointerover = prewarmBookmark;
-    $('bookmarks').onclick = (e) => {
-      const btn = e.target.closest('[data-fly]');
-      if (!btn) return;
-      const b = BOOKMARKS[btn.dataset.fly];
-      if (!b) return;
-      navigateTo(b.lat, b.lon, b.dist, b.pitch, b.heading, 950);
-      $('rangePitch').value = b.pitch;
-      $('pitchVal').textContent = b.pitch + '°';
-    };
+    // Tools
     $('toolHome').onclick = () => $('btnResetView').click();
     $('toolZoomIn').onclick = () => engine3d.zoomBy(0.60);
     $('toolZoomOut').onclick = () => engine3d.zoomBy(1.65);
