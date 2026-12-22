@@ -1,0 +1,39 @@
+# Comfort Earth
+
+> Customizable global outdoor climate comfort map and 12,140-city dataset derived from 20 years (2006–2025) of 0.25-degree hourly climate data, available in 11 languages.
+
+## Overview
+
+- **Coverage**: 2006–2025 (20 years), 07:00–22:00 local time hourly Universal Thermal Climate Index (UTCI) on a 0.25° global land grid, aggregated by population weights across 12,140 urban centres (population ≥ 50,000) plus non-urban land.
+- **Languages**: 11 UI languages (`en`, `zh-Hans`, `zh-Hant`, `es`, `fr`, `de`, `ja`, `ko`, `ar`, `pt`, `ru`), with bilingual static city guides in English (`/en/`) and Simplified Chinese (`/zh/`).
+- **Three Built-In Scoring Modes** (all customizable in-browser):
+  - **Comfort (`thermal`, default `all100`)**: 0–100 score measuring cold/heat departure from the chosen UTCI band (default `9–26 °C`, standard UTCI "no thermal stress" band).
+  - **Travel (`travel`, default `all100`)**: Adds cold-amplified rainfall penalty, optional continuous 2/3/4h outing windows, and an F¹ altitude factor.
+  - **Living (`livable`, default `top30`)**: Evaluates the highest-scoring areas covering 30% of each city's residents (`top30`), adding a 20% PM2.5 air-quality weight, an F² altitude penalty (≥ 2,000 m), and optional hot-night (`≥ 25 °C`), dryness (`RH < 30%`), and harsh-quarter modifiers.
+
+## Key Empirical Findings (v23 Dataset, 2006–2025)
+
+- **Preference sensitivity**: Changing only the UTCI comfort band from `9–26 °C` (48–79 °F) to `20–30 °C` (68–86 °F) replaces 89 of the top 100 cities, leaving only 11 in both top 100s (dropping cities fall to a median rank of `#445`; newcomers rise from a median of `#432`). Examples: Quito `#11 → #192`, Bogotá `#41 → #84` (both top 100), Honolulu `#393 → #65`, London `#881 → #5,324`.
+- **Equal score, opposite cause**: Under `9–26 °C`, a Sahara grid point (`25°N, 13°E`: `-1.28` cold, `-26.44` heat) and a Siberia grid point (`55°N, 111.75°E`: `-27.47` cold, `-0.25` heat) both score `72.28 / 100`.
+- **Three-mode divergence**: Only `35` of `12,140` urban centres reach the top 100 simultaneously in Comfort, Travel, and Living defaults:
+  - **Quito** (Ecuador, `2,789 m`): Comfort `#11 (99.60)`, Travel `#166`, Living `#2,356 (82.61)` — turning off the altitude penalty lifts Quito to `#219 (91.51)`.
+  - **Lima** (Peru, `PM2.5 18.9 µg/m³`): Comfort `#56 (98.24)`, Travel `#5 (97.82)`, Living `#26 (95.40)`.
+  - **Honolulu** (United States, `PM2.5 4.2 µg/m³`): Comfort `#393 (94.16)`, Travel `#112`, Living `#15 (96.13)` — leads Lima by `0.73 pts` at default 20% PM2.5 weight, reaches `#1` globally at 40% PM2.5 weight, and shifts to `#262 (90.04)` when enabling the Low Hot Nights preset (`~61` hot nights/yr).
+
+## Key Pages
+
+- [Interactive 3D Globe](https://comfortearth.org/): Customizable Comfort, Travel, and Living map across 12,140 cities in 11 languages
+- [English City Guides](https://comfortearth.org/en/): Static monthly comfort guides for 98 featured cities and 22 city comparisons
+- [Chinese City Guides](https://comfortearth.org/zh/): 98 座精选城市与 22 组城市逐月户外体感对比指南
+- Featured Guides: [Quito](https://comfortearth.org/en/quito/) · [Lima](https://comfortearth.org/en/lima/) · [Honolulu](https://comfortearth.org/en/honolulu/) · [Bogotá](https://comfortearth.org/en/bogota/) · [San Diego](https://comfortearth.org/en/san-diego/) · [London](https://comfortearth.org/en/london/)
+- Featured Comparisons: [Quito vs Honolulu](https://comfortearth.org/en/compare/quito-honolulu/) · [Lima vs Honolulu](https://comfortearth.org/en/compare/lima-honolulu/)
+- [Data Credits, Sources & Privacy](https://comfortearth.org/credits.html): Full upstream dataset citations and licensing
+- [Sitemap](https://comfortearth.org/sitemap.xml): 244 canonical URLs
+- [GitHub Repository](https://github.com/lisiqi1983/comfort-earth): Open-source code, `SOURCES.md`, `src/algo/`, and downloadable v1.7.0 data archives
+
+## Data Sources & Licences
+
+- **Code**: MIT License (`https://github.com/lisiqi1983/comfort-earth/blob/main/LICENSE`).
+- **Derived statistics, city guides, and documentation**: CC BY 4.0 (`https://creativecommons.org/licenses/by/4.0/`).
+- **Upstream sources** (retain their own terms): ERA5, NASA POWER / CERES, UN WUP 2025, JRC GHS-WUP, SatPM (2020–2024 PM2.5), ESA WorldCover 2021, Mapzen terrain tiles, and Natural Earth.
+- **Scope note**: Historical climate summaries only; not real-time weather forecasts or medical advice.

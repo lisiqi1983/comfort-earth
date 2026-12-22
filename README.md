@@ -14,7 +14,7 @@ terrain in blocks. A visitor only needs the data for the selected view.
 
 Start with the [English city guides](https://comfortearth.org/en/) or
 [中文城市指南](https://comfortearth.org/zh/). The static pages show monthly
-scores for 96 places and 20 pairs without loading a globe. Open a month or
+scores for 98 places and 22 pairs without loading a globe. Open a month or
 change the comfort band to explore the underlying data.
 
 Under **Rankings** choose a population cutoff (50,000, 100,000, 300,000,
@@ -120,6 +120,7 @@ method panel in the app to review the active assumptions.
 * [Deployment](deploy/README.md) explains HTTP range requests and optional first-party statistics.
 * [Data credits and privacy](https://comfortearth.org/credits.html) apply to the public website.
   A local preview does not send analytics events to the public site.
+* [LLM & citation summary (`llms.txt`)](https://comfortearth.org/llms.txt) provides a concise overview, key findings, and reuse terms.
 
 ## Reuse
 

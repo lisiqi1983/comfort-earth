@@ -278,12 +278,75 @@ class Guide:
         links = "".join(f'<li><a href="{self.home}{route(g)}">{self.pair_name(g)} <span>→</span></a></li>' for g in pairs)
         return f'<section id="compare"><h2>{self.comparisons}</h2><ul class="pairs">{links}</ul></section>'
 
+    def faq_items(self):
+        if self.zh:
+            return [
+                ("Comfort Earth 如何计算户外气候舒适度？",
+                 "Comfort Earth 基于 2006–2025 年共 20 年、0.25° 全球陆地网格上当地时间 07:00–22:00 的逐时通用热气候指数（UTCI）评分。体感偏离所选舒适区间（默认 9–26 °C）越远、持续越久，满分 100 的扣分越多；全球 12,140 座城市均按人口加权汇总。"),
+                ("「体感」「旅游」「宜居」三个榜单有什么区别？",
+                 "「体感」衡量全城 100% 人口的基础热舒适；「旅游」叠加降雨扣分、可选连续 2–4 小时出门窗口与轻度海拔衰减；「宜居」按城市表现最好的前 30% 人口汇总，并叠加 20% PM2.5 空气质量权重、2,000 m 以上平方海拔衰减以及可选闷热夜与最难熬季度权重。全球 12,140 城中仅 35 城能同时进入三榜前 100。"),
+                ("调整偏爱温度区间对城市排名影响有多大？",
+                 "影响巨大：将 UTCI 舒适区间从标准 9–26 °C 改为偏暖的 20–30 °C，原有前 100 城会替换掉 89 座，仅剩 11 座同时上榜。基多从第 11 位降至第 192 位，伦敦从第 881 位降至第 5,324 位；檀香山从第 393 位升至第 65 位，波哥大则稳定留在两个前 100 榜中（第 41 至第 84 位）。"),
+                ("可以免费下载或二次使用 Comfort Earth 数据吗？",
+                 "可以。在交互地球上可直接导出 GridFurl、Excel（XLSX）或研究数据包（ZIP）。项目源码采用 MIT 许可，衍生统计与指南采用 CC BY 4.0 许可；上游气象与人口数据源（ERA5、NASA POWER、UN WUP、GHS-WUP、SatPM 等）遵循各自原有条款。"),
+            ]
+        return [
+            ("How does Comfort Earth score outdoor weather comfort?",
+             "Comfort Earth evaluates 20 years (2006–2025) of hourly Universal Thermal Climate Index (UTCI) data from 07:00 to 22:00 local time on a 0.25-degree global land grid. Larger and longer departures from your chosen comfort band (default 9–26 °C) reduce the 0–100 score, and city scores are weighted by population across 12,140 urban centres."),
+            ("What is the difference between Comfort, Travel, and Living rankings?",
+             "Comfort measures baseline thermal comfort across 100% of each city's population. Travel adds rainfall penalties, optional 2–4 hour continuous outing windows, and a mild altitude factor. Living evaluates the best 30% of residents and adds a 20% PM2.5 air-quality weight, a stronger altitude penalty above 2,000 m, and optional hot-night or harsh-quarter modifiers. Only 35 of 12,140 cities reach the top 100 in all three defaults."),
+            ("How much does changing the preferred temperature range affect city rankings?",
+             "Significantly: shifting the UTCI comfort band from 9–26 °C (48–79 °F) to 20–30 °C (68–86 °F) replaces 89 of the top 100 cities, leaving only 11 in both lists. Quito drops from #11 to #192 and London from #881 to #5,324, while Honolulu rises from #393 to #65 and Bogotá stays in both top 100s (#41 to #84)."),
+            ("Can I download and reuse Comfort Earth data?",
+             "Yes. You can export rankings and grids directly from the interactive globe as GridFurl, Excel (XLSX), or research ZIP packages. Original code is licensed under MIT and derived data and guides are licensed under CC BY 4.0, while upstream climate and population datasets (ERA5, NASA POWER, UN WUP, GHS-WUP, SatPM) retain their own terms."),
+        ]
+
+    def findings_and_faq(self):
+        points = self.t(
+            '<li><b>偏好决定榜单：</b>仅将舒适区间从标准 <code>9–26 °C</code> 改为偏暖的 <code>20–30 °C</code>，前 100 城会替换 <b>89 座</b>（仅 11 城同时上榜；落选城中位名次跌至 #445，新晋城由中位 #432 升入）。</li>'
+            '<li><b>同分可能截然不同：</b>在 <code>9–26 °C</code> 下，撒哈拉（25°N, 13°E：冷 −1.28 / 热 −26.44）与西伯利亚（55°N, 111.75°E：冷 −27.47 / 热 −0.25）均得 <b>72.28 分</b>。</li>'
+            '<li><b>三榜重合仅 35 城：</b>全球 12,140 城中，仅 <b>35 座</b>同时进入体感、旅游、宜居（前 30% 人口）三项默认榜前 100。</li>',
+            '<li><b>Preferences reshape the list:</b> Shifting only the UTCI comfort band from <code>9–26 °C</code> (48–79 °F) to <code>20–30 °C</code> (68–86 °F) replaces <b>89 of the top 100 cities</b> (only 11 stay in both; dropouts fall to median #445, newcomers rise from median #432).</li>'
+            '<li><b>Same score, opposite cause:</b> Under <code>9–26 °C</code>, one Sahara point (25°N, 13°E: −1.28 cold, −26.44 heat) and one Siberia point (55°N, 111.75°E: −27.47 cold, −0.25 heat) both score <b>72.28 / 100</b>.</li>'
+            '<li><b>Only 35 overlap across three modes:</b> Across 12,140 urban centres, just <b>35 cities</b> reach the top 100 in Comfort, Travel, and Living (best 30% of residents) defaults simultaneously.</li>',
+        )
+        rows = (
+            ("quito", self.t("基多", "Quito"), "#11 (99.60)", "#166", "#2,356 (82.61)",
+             self.t("海拔 2,789 m；关闭海拔衰减后升至 #219 (91.51)", "2,789 m elevation; #219 (91.51) without altitude penalty")),
+            ("lima", self.t("利马", "Lima"), "#56 (98.24)", "#5 (97.82)", "#26 (95.40)",
+             self.t("PM2.5 18.9 µg/m³；默认旅游榜领跑三城", "PM2.5 18.9 µg/m³; leads the trio in Travel")),
+            ("honolulu", self.t("檀香山", "Honolulu"), "#393 (94.16)", "#112", "#15 (96.13)",
+             self.t("PM2.5 4.2 µg/m³；40% 空气权重登顶 #1，开启怕闷热夜降至 #262 (90.04)", "PM2.5 4.2 µg/m³; #1 at 40% air weight, #262 (90.04) with Low Hot Nights (~61/yr)")),
+        )
+        tr = "".join(
+            f'<tr><th scope="row"><a href="{self.home}{slug}/">{city} ↗</a></th>'
+            f'<td>{c_rank}</td><td>{t_rank}</td><td>{l_rank}</td><td>{note}</td></tr>'
+            for slug, city, c_rank, t_rank, l_rank, note in rows
+        )
+        faq_html = "".join(
+            f"<article><h3>{escape(q)}</h3><p>{escape(a)}</p></article>"
+            for q, a in self.faq_items()
+        )
+        return (
+            f'<section id="findings"><h2>{self.t("核心发现：偏好与维度如何改写榜单", "Key findings: how preferences reshape the rankings")}</h2>'
+            f'<ul class="findings-points">{points}</ul>'
+            f'<div class="table-wrap"><table class="findings-table"><thead><tr>'
+            f'<th>{self.t("城市", "City")}</th>'
+            f'<th>{self.t("体感 (全城)", "Comfort (all 100%)")}</th>'
+            f'<th>{self.t("旅游 (全城)", "Travel (all 100%)")}</th>'
+            f'<th>{self.t("宜居 (前30%)", "Living (top 30%)")}</th>'
+            f'<th>{self.t("关键因素", "Key driver")}</th>'
+            f'</tr></thead><tbody>{tr}</tbody></table></div></section>'
+            f'<section id="faq"><h2>{self.t("常见问题", "Frequently asked questions")}</h2>'
+            f'<div class="faq-list">{faq_html}</div></section>'
+        )
+
     def contents(self, group):
         if not group:
             return f"""<section id="cities">{self.filters()}
 {self.rows(self.cities)}
 <p id="empty" hidden>{self.t("精选城市中没有匹配项。可查看完整榜，或放宽筛选条件。", "No featured cities match. Check the full rankings or try broader filters.")}</p>
-<script src="/pages/find.js" defer></script></section>{self.pair_links(self.pairs)}"""
+<script src="/pages/find.js" defer></script></section>{self.pair_links(self.pairs)}{self.findings_and_faq()}"""
         if len(group) == 2:
             return self.chart(group) + f"<section><h2>{self.directory}</h2>{self.rows(group)}</section>"
         c = group[0]
@@ -302,11 +365,25 @@ class Guide:
         if group:
             label = group[0][self.lang] if len(group) == 1 else self.t("和", " vs ").join(c[self.lang] for c in group)
             items.append({"@type": "ListItem", "position": 3, "name": label, "item": canonical})
-        data = {
-            "@context": "https://schema.org",
+        breadcrumb = {
             "@type": "BreadcrumbList",
             "itemListElement": items,
         }
+        if not group:
+            faq = {
+                "@type": "FAQPage",
+                "mainEntity": [
+                    {
+                        "@type": "Question",
+                        "name": q,
+                        "acceptedAnswer": {"@type": "Answer", "text": a},
+                    }
+                    for q, a in self.faq_items()
+                ],
+            }
+            data = {"@context": "https://schema.org", "@graph": [breadcrumb, faq]}
+        else:
+            data = {"@context": "https://schema.org", **breadcrumb}
         return json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
 
     def html(self, group, title, description, image):
@@ -391,6 +468,9 @@ def build(source, output):
     (output / "sitemap.xml").write_text(xml, encoding="utf-8", newline="\n")
     (output / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {BASE}/sitemap.xml\n",
                                        encoding="utf-8", newline="\n")
+    llms = ROOT / "llms.txt"
+    if llms.is_file():
+        copyfile(llms, output / "llms.txt")
     print(f"{len(cities)} cities, {len(pairs)} comparisons, {len(urls)-1} pages in {output}")
 
 

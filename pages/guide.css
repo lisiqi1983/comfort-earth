@@ -184,3 +184,27 @@ footer { padding: 24px 0 36px; border-top: 1px solid var(--line); font-weight: 5
   dd small { display: block }
   .actions { gap: 10px; font-size: .82rem }
 }
+
+.findings-points { margin-top: 14px; padding-left: 1.25rem; list-style: disc; color: var(--ink); line-height: 1.7 }
+.findings-points li + li { margin-top: 6px }
+.findings-points code { font: .9em/1.2 ui-monospace, SFMono-Regular, Consolas, monospace; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; padding: 1px 5px; white-space: nowrap }
+.table-wrap { margin-top: 20px; overflow-x: auto; border: 1px solid var(--line); border-radius: 4px; background: var(--panel) }
+.findings-table { width: 100%; border-collapse: collapse; font-size: .93rem; text-align: left; min-width: 620px }
+.findings-table th, .findings-table td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top }
+.findings-table thead th { font-size: .82rem; font-weight: 640; color: var(--muted); background: #f2efe5; white-space: nowrap }
+.findings-table tbody tr:last-child th, .findings-table tbody tr:last-child td { border-bottom: 0 }
+.findings-table tbody th a { color: var(--mint); font-weight: 640; white-space: nowrap }
+.findings-table tbody th a:hover { color: var(--sand); text-decoration: underline }
+.findings-table td:nth-child(2), .findings-table td:nth-child(3), .findings-table td:nth-child(4) { white-space: nowrap }
+.faq-list { margin-top: 14px; display: grid; gap: 18px }
+.faq-list article { padding-top: 16px; border-top: 1px solid var(--line) }
+.faq-list h3 { font-size: 1.06rem; line-height: 1.4 }
+.faq-list p { margin-top: 6px; color: var(--muted); line-height: 1.7; max-width: 68ch }
+@media (max-width: 720px) {
+  .findings-points { font-size: .93rem }
+  .findings-table { font-size: .86rem }
+  .findings-table th, .findings-table td { padding: 9px 10px }
+  .faq-list { gap: 14px }
+  .faq-list h3 { font-size: 1rem }
+  .faq-list p { font-size: .92rem }
+}
