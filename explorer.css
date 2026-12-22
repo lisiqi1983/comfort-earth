@@ -20,6 +20,7 @@ input::-webkit-search-cancel-button{display:none}
 *{scrollbar-width:thin;scrollbar-color:#475e5556 transparent}
 header{position:relative;display:flex;height:var(--bar);padding:0 25px;background:#fffef9;gap:16px;z-index:45}
 .brand,.brand:hover {border:none;background:none;padding:0;display:flex;align-items:center;gap:10px}
+.brand-h1{margin:0;display:flex;align-items:center;min-width:0;font-size:inherit;font-weight:inherit;line-height:inherit}
 .brand img{display:block;width:39px;height:auto}
 .brand>span:first-of-type{font-size:22px;letter-spacing:-.75px;white-space:nowrap;font-weight:680}
 .brand em{font-style:normal;color:var(--jade)}
