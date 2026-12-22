@@ -1,18 +1,60 @@
 <!doctype html>
-<html lang="zh-Hans">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="color-scheme" content="light">
-  <title>全球体感舒适度 3D 地形地球 · 体感 · 旅游 · 宜居</title>
+  <title>Comfort Earth · Global Outdoor Climate Comfort Map (2006–2025)</title>
   <link rel="canonical" href="https://comfortearth.org/">
-  <meta name="description" content="在全球陆地地图上选点，按温区和月份查看 2006–2025 年的户外舒适度，比较各地的旅游与宜居条件和 12,140 座城市的排名。">
-  <meta property="og:title" content="Comfort Earth · 哪里的气候更适合你？">
-  <meta property="og:description" content="在全球陆地上选点查看气候舒适度，也可按你的温区和月份给 12,140 座城市重新排名。">
-  <meta property="og:image" content="https://comfortearth.org/pages/zh-index.jpg">
+  <link rel="alternate" hreflang="en" href="https://comfortearth.org/en/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://comfortearth.org/zh/">
+  <link rel="alternate" hreflang="x-default" href="https://comfortearth.org/">
+  <meta name="description" content="Explore 20 years of outdoor thermal comfort (2006–2025) on a customizable 0.25° global 3D terrain map. Adjust temperature range, season, rain, PM2.5, and elevation to rank 12,140 cities worldwide.">
+  <meta property="og:site_name" content="Comfort Earth">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:title" content="Comfort Earth · Customizable Global Outdoor Climate Map">
+  <meta property="og:description" content="Explore 20 years of outdoor weather comfort (2006–2025) across Earth and customize temperature, rain, PM2.5, and elevation to rank 12,140 cities.">
+  <meta property="og:image" content="https://comfortearth.org/pages/en-index.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Comfort Earth outdoor climate comfort map">
   <meta property="og:url" content="https://comfortearth.org/">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "Comfort Earth",
+        "url": "https://comfortearth.org/",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Any",
+        "isAccessibleForFree": true,
+        "inLanguage": ["en", "zh-Hans", "zh-Hant", "es", "fr", "de", "ja", "ko", "ar", "pt", "ru"],
+        "license": "https://github.com/lisiqi1983/comfort-earth/blob/main/LICENSE",
+        "sameAs": "https://github.com/lisiqi1983/comfort-earth"
+      },
+      {
+        "@type": "Dataset",
+        "name": "Comfort Earth — Global Outdoor Thermal Comfort Dataset (2006–2025)",
+        "description": "20-year (2006–2025) global 0.25-degree land grid and 12,140 population-weighted urban centres scored with UTCI outdoor thermal comfort, rainfall, PM2.5 air quality, and elevation.",
+        "url": "https://comfortearth.org/",
+        "license": "https://creativecommons.org/licenses/by/4.0/",
+        "isAccessibleForFree": true,
+        "temporalCoverage": "2006/2025",
+        "spatialCoverage": "Global land (0.25-degree grid, 12,140 urban centres)",
+        "creator": {
+          "@type": "Organization",
+          "name": "Comfort Earth contributors",
+          "url": "https://comfortearth.org/"
+        }
+      }
+    ]
+  }
+  </script>
   <link rel="preload" as="fetch" href="data/manifest.json" crossorigin>
   <link rel="modulepreload" href="src/data/shard_cache.js">
   <link rel="modulepreload" href="grid/read.mjs">
@@ -66,6 +108,13 @@
     </div><button id="btnMethod" data-icon="info" data-i18n-aria="btn.method" data-i18n-title="btn.method"></button>
   </div>
 </header>
+<noscript>
+  <div style="max-width:720px;margin:24px auto;padding:16px 20px;font:15px/1.6 system-ui,sans-serif;color:#212d29">
+    <h1>Comfort Earth — Global Outdoor Climate Comfort Map (2006–2025)</h1>
+    <p>Explore 20 years of outdoor thermal comfort (2006–2025) on a 0.25° global land grid and compare 12,140 population-weighted urban centres. Enable JavaScript and WebGL to use the interactive 3D globe, or browse static monthly guides below.</p>
+    <p><a href="/en/">English city guides</a> · <a href="/zh/" lang="zh-Hans">中文城市气候指南</a> · <a href="credits.html">Sources, licences &amp; privacy</a></p>
+  </div>
+</noscript>
 
 <div id="scenarios">    <div class="mode-top-wrap">
       <div class="seg mode-top" id="modeSwitch" role="tablist" data-i18n-aria="mode.aria" aria-label="评估场景">
@@ -557,6 +606,7 @@
     <a href="credits.html" target="_blank" rel="noopener" data-i18n="site.credits">数据来源与隐私</a>
     <a href="https://github.com/lisiqi1983/comfort-earth" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
   </nav>
+  <p style="font-size:12.5px;line-height:1.5;color:#5a6b64;margin:0.5rem 0 0.75rem">© 2026 Comfort Earth contributors · Code: <a href="https://github.com/lisiqi1983/comfort-earth/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" style="color:inherit">MIT</a> · Derived data &amp; docs: <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" style="color:inherit">CC BY 4.0</a> · Upstream datasets retain their own terms.</p>
   <a class="viewer-download" id="helpViewer" href="vendor/gridfurl/0.1.0/GridFurl-0.1.0.html" download="GridFurl-0.1.0.html">
     <span data-i18n="out.viewerFull">下载离线数据查看器</span><bdi dir="ltr">HTML · 105 KB</bdi>
   </a>

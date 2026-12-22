@@ -334,7 +334,7 @@ class Guide:
 <a class="swap" href="{swap}" lang="{LOCALES[alt]}">{self.t("English", "中文")}</a></nav></header>
 <main>{self.hero(group)}{self.contents(group)}
 <section class="method"><h2>{self.t("分数怎么算？", "How scoring works")}</h2><p>{about}</p>
-<p>Comfort Earth v23 · ERA5 / NASA POWER · UN WUP / GHS-WUP · Natural Earth
+<p>© 2026 Comfort Earth · CC BY 4.0 · v23 · ERA5 / NASA POWER · UN WUP / GHS-WUP · Natural Earth
 <a href="/credits.html">{self.t("数据来源与许可", "Data credits and licences")} ↗</a></p></section>
 </main><footer><a href="{self.home}">{self.directory} →</a>
 <a href="{self.app}">{self.t("打开交互地球", "Open the globe")} ↗</a></footer></body></html>
@@ -353,7 +353,7 @@ def build(source, output):
     for c in [None, *cities]:
         slug = c["slug"] if c else "earth-view"
         globe(land, c).save(assets / f"{slug}.webp", quality=81)
-    urls = [BASE + "/"]
+    urls = [BASE + "/", BASE + "/credits.html"]
     for lang in LOCALES:
         guide = Guide(lang, cities, pairs)
         for group in [(), *((c,) for c in cities), *pairs]:
