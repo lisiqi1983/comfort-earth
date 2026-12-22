@@ -2756,6 +2756,9 @@ export function initEarthApp(deps) {
     const uiReady = I18N.initLangAsync(null, { deferPlacePatch: true });
     uiReady.then(() => {
       I18N.applyDom();
+      if ($('rightPanelTitle')) $('rightPanelTitle').textContent = I18N.t('right.title.' + state.params.mode);
+      if ($('legendLabel')) $('legendLabel').textContent = I18N.t('legend.' + state.params.mode);
+      if ($('modeHint')) $('modeHint').textContent = I18N.t('hint.' + state.params.mode);
       if ($('langSelect')) $('langSelect').value = I18N.getLang();
       document.dispatchEvent(new Event('earth:lang'));
       document.documentElement.classList.remove('i18n-pending');
