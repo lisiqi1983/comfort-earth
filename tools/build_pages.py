@@ -79,7 +79,7 @@ HUBS = [
         "zh": ("全球气候最宜居大城市 Top 25（含空气与海拔）", "宜居气候榜", "前 30% 人口 · 20% PM2.5 · F² 海拔衰减",
                "综合热舒适、降雨、20% PM2.5空气质量与高海拔衰减，查看全球100万人口以上最宜居的25座大城市。",
                "对应交互地球默认「宜居（Living）」模式：按每座城市表现最好的前 30% 人口汇总，在 13–26 °C 体感与降雨基础上叠加 20% PM2.5 空气质量权重及 2,000 m 以上平方海拔衰减。"),
-        "en": ("Most livable climate cities (Top 25, PM2.5 & altitude)", "Most livable climates", "Top 30% residents • 20% PM2.5 • F² altitude",
+        "en": ("Most livable climate cities (Top 25)", "Most livable climates", "Top 30% residents • 20% PM2.5 • F² altitude",
                "Top 25 major cities (1M+ residents) ranked by the Living climate default: best 30% of residents, rain, 20% PM2.5 air quality, and altitude penalty.",
                "Matches the interactive globe's default Living ranking: evaluates the best 30% of residents per city across 13–26 °C UTCI, cold-amplified rain, 20% PM2.5 air-quality weight, and an F² altitude penalty above 2,000 m."),
         "card_zh": ("宜居气候 Top 25", "前 30% 人口 · 20% PM2.5", "1M+ 都市区"),
@@ -198,7 +198,7 @@ class Guide:
         if len(group) == 1:
             best = self.best(a)
             return (
-                self.t(f"{name}几月去最舒服？逐月户外体感与全球排名", f"Best time to visit {name} for outdoor comfort"),
+                self.t(f"{name}几月去最舒服？逐月户外体感与全球排名", f"Best time to visit {name}: Outdoor comfort"),
                 self.t(f"{name}（{self.country(a)}）户外体感得分最高的三个月是{best}。全年{score}分，在全球{COUNT:,}座城市中排第{a['rank']:,}。查看每月得分及偏暖偏好下的变化。",
                        f"{best} lead for outdoor comfort in {name}, {self.country(a)}. Its annual score is {score}/100, ranking #{a['rank']:,} of {COUNT:,} cities. See all 12 months."),
                 a[self.lang], self.t("户外体感得分最高的月份", "Top months for outdoor comfort"),
@@ -207,7 +207,7 @@ class Guide:
         b = group[1]
         title, other, score_b = self.pair_name(group), self.name(b), points(b["score"])
         return (
-            self.t(f"{title}哪里更舒服？逐月户外体感对比", f"{title} • Monthly outdoor comfort compared"),
+            self.t(f"{title}哪里更舒服？逐月户外体感对比", f"{title} • Weather compared"),
             self.t(f"{name}全年体感{score}分，{other}为{score_b}分。两地各自得分最高的月份为{self.month(peaks(a)[0])}和{self.month(peaks(b)[0])}。逐月比较，按出行时间选城市。",
                    f"{title} by month. Annual outdoor comfort scores are {score} and {score_b}. Compare the best months and see how a warmer preference affects each city."),
             self.t("和", " vs ").join(c[self.lang] for c in group),
@@ -256,10 +256,15 @@ class Guide:
             start = self.t("在地球上对比", "Compare on globe")
         extra = (f'<a class="secondary" href="{self.deep_link(group, warm=True)}">{self.t("试试偏暖", "Try warmer")} · 13–29.5 °C</a>'
                  if group else f'<a class="secondary" href="#compare">{self.comparisons}</a>' if self.pairs else "")
-        orbs = "".join(f'<img alt="" src="/pages/{c["slug"]}.webp" width="600" height="600">' for c in group or ({"slug": "earth-view"},))
+        orbs = "".join(
+            f'<img alt="{escape(self.t(f"{self.name(c)}户外气候舒适度地球图", f"{self.name(c)} outdoor climate comfort globe"))}" src="/pages/{c["slug"]}.webp" width="600" height="600">'
+            for c in group
+        ) if group else (
+            f'<img alt="{escape(self.t("Comfort Earth 全球户外气候舒适度地球图", "Comfort Earth global outdoor climate comfort globe"))}" src="/pages/earth-view.webp" width="600" height="600">'
+        )
         target = self.deep_link(group) if group else self.app + BOARD
         return f"""<section class="hero size{len(group)}">
-<div class="orb" aria-hidden="true">{orbs}</div>
+<div class="orb">{orbs}</div>
 <div class="eyebrow">{label}</div><h1>{title}</h1>
 <p class="intro">{intro}</p>{metrics}
 <div class="actions"><a class="main" href="{target}">{start} <span aria-hidden="true">↗</span></a>{extra}</div>
@@ -563,7 +568,7 @@ class Guide:
 <link rel="stylesheet" href="/pages/guide.css">
 <script type="module">import {{ trackLanding }} from '/src/metrics.js'; trackLanding();</script>
 </head><body>
-<header><nav><a class="brand" href="{self.app}"><img src="/icon.svg" width="35" height="35" alt="">Comfort <em>Earth</em></a>
+<header><nav><a class="brand" href="{self.app}"><img src="/icon.svg" width="35" height="35" alt="Comfort Earth">Comfort <em>Earth</em></a>
 <a href="{self.home}">{self.directory}</a>
 <a class="swap" href="{swap}" lang="{LOCALES[alt]}">{self.t("English", "中文")}</a></nav></header>
 <main>{self.hero(group)}{self.contents(group)}
@@ -660,12 +665,12 @@ class Guide:
 <link rel="stylesheet" href="/pages/guide.css">
 <script type="module">import {{ trackLanding }} from '/src/metrics.js'; trackLanding();</script>
 </head><body>
-<header><nav><a class="brand" href="{self.app}"><img src="/icon.svg" width="35" height="35" alt="">Comfort <em>Earth</em></a>
+<header><nav><a class="brand" href="{self.app}"><img src="/icon.svg" width="35" height="35" alt="Comfort Earth">Comfort <em>Earth</em></a>
 <a href="{self.home}">{self.directory}</a>
 <a class="swap" href="{swap}" lang="{LOCALES[alt]}">{self.t("English", "中文")}</a></nav></header>
 <main>
 <section class="hero size0">
-<div class="orb" aria-hidden="true"><img alt="" src="/pages/earth-view.webp" width="600" height="600"></div>
+<div class="orb"><img alt="{escape(self.t(f'{short_t} 全球气候舒适度地球图', f'{short_t} global climate comfort globe'))}" src="/pages/earth-view.webp" width="600" height="600"></div>
 <div class="eyebrow">{escape(eyebrow)}</div><h1>{escape(short_t)}</h1>
 <p class="intro">{escape(intro)}</p>
 <div class="actions"><a class="main" href="{globe_url}">{self.t("在交互地球查看完整榜", "Explore full ranking on globe")} <span aria-hidden="true">↗</span></a>
