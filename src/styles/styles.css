@@ -498,6 +498,7 @@ button.r-row { padding: 8px 10px; text-align: start; }
 
 .dna-chart-label { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 6px 0 3px; }
 .dna-canvas { width: 100%; height: 68px; display: block; border-radius: 6px; background: #fffef9b8; border: 1px solid #475e5538; }
+#dnaHist { height: 76px; cursor: crosshair; }
 .dna-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 8px; font-size: 11.5px; color: var(--muted); }
 #dnaCompareText { min-width: 0; line-height: 1.35; }
 #btnPinCompare { white-space: nowrap; flex-shrink: 0; }

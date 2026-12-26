@@ -1431,46 +1431,199 @@ export function initEarthApp(deps) {
     return { ctx, W, H };
   }
 
-  function drawHistCanvas(info) {
+  function computeUtciAxis(pdfs, minC, widthC, nBins, loC, hiC, isF) {
+    const maxC = minC + nBins * widthC;
+    const scan = (thresh) => {
+      let lo = Infinity, hi = -Infinity;
+      for (const pdf of pdfs) {
+        if (!pdf) continue;
+        for (let b = 0; b < nBins; b++) {
+          if (pdf[b] >= thresh) {
+            const bLo = minC + b * widthC;
+            const bHi = bLo + widthC;
+            if (bLo < lo) lo = bLo;
+            if (bHi > hi) hi = bHi;
+          }
+        }
+      }
+      return Number.isFinite(lo) ? [lo, hi] : null;
+    };
+    const found = scan(0.0015) || scan(1e-6) || [loC, hiC];
+    let lo = Math.min(found[0], loC) - 4;
+    let hi = Math.max(found[1], hiC) + 4;
+    if (hi - lo < 36) {
+      const mid = (lo + hi) * 0.5;
+      lo = mid - 18;
+      hi = mid + 18;
+    }
+    lo = Math.max(minC, lo);
+    hi = Math.min(maxC, hi);
+
+    if (isF) {
+      const loF = cToF(lo), hiF = cToF(hi);
+      const minF = cToF(minC), maxF = cToF(maxC);
+      let stepF = 50, snapLoF = 0, snapHiF = 0;
+      for (const cand of [20, 30, 40, 50]) {
+        const sLo = Math.max(Math.ceil(minF / cand) * cand, Math.floor(loF / cand) * cand);
+        const sHi = Math.min(Math.floor(maxF / cand) * cand, Math.ceil(hiF / cand) * cand);
+        const count = Math.round((sHi - sLo) / cand) + 1;
+        stepF = cand; snapLoF = sLo; snapHiF = sHi;
+        if (count >= 4 && count <= 7) break;
+      }
+      const dispMinC = clamp(fToC(snapLoF), minC, maxC - widthC);
+      const dispMaxC = clamp(fToC(snapHiF), dispMinC + widthC, maxC);
+      const ticks = [];
+      for (let tf = snapLoF; tf <= snapHiF + 1e-6; tf += stepF) {
+        const tc = fToC(tf);
+        if (tc >= dispMinC - 1e-4 && tc <= dispMaxC + 1e-4) {
+          ticks.push({ c: tc, lbl: `${Math.round(tf)}°`, val: Math.round(tf) });
+        }
+      }
+      return { dispMinC, dispMaxC, ticks, unit: '°F' };
+    }
+
+    let step = 30, snapLo = minC, snapHi = maxC;
+    for (const cand of [10, 15, 20, 30]) {
+      const sLo = Math.max(minC, Math.floor(lo / cand) * cand);
+      const sHi = Math.min(maxC, Math.ceil(hi / cand) * cand);
+      const count = Math.floor((sHi - sLo) / cand) + 1;
+      step = cand; snapLo = sLo; snapHi = sHi;
+      if (count >= 4 && count <= 7) break;
+    }
+    const ticks = [];
+    const firstTick = Math.ceil(snapLo / step) * step;
+    for (let t = firstTick; t <= snapHi + 1e-6; t += step) {
+      ticks.push({ c: t, lbl: `${t}°`, val: t });
+    }
+    return { dispMinC: snapLo, dispMaxC: snapHi, ticks, unit: '°C' };
+  }
+
+  function formatHistDeg(c, isF) {
+    return isF ? Math.round(cToF(c)) : (Number.isInteger(c) ? c : Number(c.toFixed(1)));
+  }
+
+  function drawHistCanvas(info, hoverBin = -1) {
     const cv = $('dnaHist');
-    const { ctx, W, H } = setupDnaCanvas(cv, 316, 68);
+    const { ctx, W, H } = setupDnaCanvas(cv, 316, 76);
 
     const { BIN_MIN_C: minC, BIN_WIDTH_C: widthC, N_BINS: nBins } = getBinConfig();
-    const spanC = nBins * widthC;
+    const isF = state.params.unit === 'F';
+    const loC = state.params.loC;
+    const hiC = state.params.hiC;
+    const { dispMinC, dispMaxC, ticks, unit } = computeUtciAxis(
+      [info.pdf], minC, widthC, nBins, loC, hiC, isF
+    );
+    const spanC = Math.max(1e-6, dispMaxC - dispMinC);
+    const padL = 12, padR = 12, padT = 14, padB = 16;
+    const plotW = Math.max(40, W - padL - padR);
+    const plotH = Math.max(24, H - padT - padB);
+    const yBase = H - padB;
+    const xOfC = (c) => padL + ((c - dispMinC) / spanC) * plotW;
 
-    const xL = ((state.params.loC - minC) / spanC) * W;
-    const xR = ((state.params.hiC - minC) / spanC) * W;
-    ctx.fillStyle = '#17594429';
-    ctx.fillRect(xL, 0, Math.max(2, xR - xL), H - 14);
+    cv._histMeta = { info, dispMinC, dispMaxC, padL, plotW, minC, widthC, nBins };
+
+    // Faint vertical gridlines at uniform major ticks
+    ctx.strokeStyle = '#475e551f';
+    ctx.lineWidth = 1;
+    for (const tk of ticks) {
+      const tx = Math.round(xOfC(tk.c)) + 0.5;
+      if (tx < padL - 0.5 || tx > W - padR + 0.5) continue;
+      ctx.beginPath();
+      ctx.moveTo(tx, padT);
+      ctx.lineTo(tx, yBase);
+      ctx.stroke();
+    }
+
+    // Comfort band highlight
+    const xL = clamp(xOfC(loC), padL, W - padR);
+    const xR = clamp(xOfC(hiC), padL, W - padR);
+    ctx.fillStyle = '#17594426';
+    ctx.fillRect(xL, padT, Math.max(2, xR - xL), plotH);
     ctx.strokeStyle = '#17594499';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(xL, 0); ctx.lineTo(xL, H - 14);
-    ctx.moveTo(xR, 0); ctx.lineTo(xR, H - 14);
+    ctx.moveTo(xL, padT); ctx.lineTo(xL, yBase);
+    ctx.moveTo(xR, padT); ctx.lineTo(xR, yBase);
     ctx.stroke();
 
-    const maxP = Math.max(0.05, ...info.pdf);
-    const barW = W / nBins;
+    // Comfort band bound labels at top
+    ctx.fillStyle = '#175944';
+    ctx.font = 'bold 9.5px "Segoe UI", sans-serif';
+    ctx.textBaseline = 'top';
+    const loLbl = `${formatHistDeg(loC, isF)}°`;
+    const hiLbl = `${formatHistDeg(hiC, isF)}°`;
+    if (xR - xL < 34) {
+      ctx.textAlign = 'center';
+      const mid = clamp((xL + xR) * 0.5, padL + 18, W - padR - 18);
+      ctx.fillText(`${formatHistDeg(loC, isF)}–${formatHistDeg(hiC, isF)}°`, mid, 2);
+    } else {
+      ctx.textAlign = 'center';
+      ctx.fillText(loLbl, clamp(xL, padL + 11, W - padR - 11), 2);
+      ctx.fillText(hiLbl, clamp(xR, padL + 11, W - padR - 11), 2);
+    }
+    ctx.textBaseline = 'alphabetic';
+
+    // Visible-range peak normalization with sub-bin split coloring
+    let maxP = 0.04;
     for (let b = 0; b < nBins; b++) {
-      const bh = (info.pdf[b] / maxP) * (H - 18);
-      const x = b * barW + .6, width = barW - 1.2;
-      const leftC = minC + b*widthC;
-      const edge = temp=>clamp((temp-leftC)/widthC,0,1)*width;
-      const lower = edge(state.params.loC), upper = edge(state.params.hiC);
-      ctx.fillStyle='#52615a'; ctx.fillRect(x,H-14-bh,lower,bh);
-      ctx.fillStyle='#175944'; ctx.fillRect(x+lower,H-14-bh,upper-lower,bh);
-      ctx.fillStyle='#a34a29'; ctx.fillRect(x+upper,H-14-bh,width-upper,bh);
+      const leftC = minC + b * widthC;
+      if (leftC + widthC <= dispMinC || leftC >= dispMaxC) continue;
+      if (info.pdf[b] > maxP) maxP = info.pdf[b];
     }
 
+    const pxPerBin = (widthC / spanC) * plotW;
+    const gap = pxPerBin >= 6 ? 1.2 : (pxPerBin >= 3.5 ? 0.8 : 0.4);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(padL, padT, plotW, plotH);
+    ctx.clip();
+    for (let b = 0; b < nBins; b++) {
+      const prob = info.pdf[b];
+      if (prob <= 0) continue;
+      const leftC = minC + b * widthC;
+      if (leftC + widthC <= dispMinC || leftC >= dispMaxC) continue;
+      const bh = Math.max(1, (prob / maxP) * (plotH - 3));
+      const x = xOfC(leftC) + gap * 0.5;
+      const width = Math.max(1, pxPerBin - gap);
+      const edge = (temp) => clamp((temp - leftC) / widthC, 0, 1) * width;
+      const lower = edge(loC), upper = edge(hiC);
+      if (lower > 0) { ctx.fillStyle = '#4e7998'; ctx.fillRect(x, yBase - bh, lower, bh); }
+      if (upper > lower) { ctx.fillStyle = '#175944'; ctx.fillRect(x + lower, yBase - bh, upper - lower, bh); }
+      if (width > upper) { ctx.fillStyle = '#b44c27'; ctx.fillRect(x + upper, yBase - bh, width - upper, bh); }
+      if (b === hoverBin) {
+        ctx.strokeStyle = '#1c2b25d9';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(x + 0.5, yBase - bh + 0.5, Math.max(1, width - 1), Math.max(1, bh - 1));
+      }
+    }
+    ctx.restore();
+
+    // Baseline & tick marks
+    ctx.strokeStyle = '#475e5566';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padL, yBase + 0.5);
+    ctx.lineTo(W - padR, yBase + 0.5);
+    for (const tk of ticks) {
+      const tx = Math.round(xOfC(tk.c)) + 0.5;
+      if (tx < padL - 0.5 || tx > W - padR + 0.5) continue;
+      ctx.moveTo(tx, yBase + 0.5);
+      ctx.lineTo(tx, yBase + 3.5);
+    }
+    ctx.stroke();
+
+    // Uniform tick labels with unit suffix on rightmost tick
     ctx.fillStyle = '#52615a';
     ctx.font = '10px "Segoe UI", sans-serif';
-    ctx.textAlign = 'center';
-    const ticks = minC <= -60 ? [-75, -45, -15, 0, 15, 30, 45] : [-30, -15, 0, 15, 30, 45];
-    const isF = state.params.unit === 'F';
-    for (const deg of ticks) {
-      const tx = ((deg - minC) / spanC) * W;
-      const lbl = isF ? `${Math.round(cToF(deg))}°` : `${deg}°`;
-      ctx.fillText(lbl, tx, H - 3);
+    for (let i = 0; i < ticks.length; i++) {
+      const tk = ticks[i];
+      const tx = xOfC(tk.c);
+      const isLast = i === ticks.length - 1;
+      const lbl = isLast ? `${tk.val}${unit}` : tk.lbl;
+      if (tx < padL + 10) ctx.textAlign = 'left';
+      else if (tx > W - padR - (isLast ? 22 : 12)) ctx.textAlign = 'right';
+      else ctx.textAlign = 'center';
+      ctx.fillText(lbl, clamp(tx, 3, W - 3), H - 3);
     }
   }
 
@@ -2692,6 +2845,32 @@ export function initEarthApp(deps) {
     };
 
     // Click monthly rhythm bar to jump to month + hover exact month score
+    const inspectHistAt = (e) => {
+      const cv = $('dnaHist');
+      const meta = cv._histMeta;
+      if (!meta || !meta.info) return;
+      const rect = cv.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const degC = meta.dispMinC + ((px - meta.padL) / Math.max(1, meta.plotW)) * (meta.dispMaxC - meta.dispMinC);
+      const b = clamp(Math.floor((degC - meta.minC) / meta.widthC), 0, meta.nBins - 1);
+      const bLo = meta.minC + b * meta.widthC;
+      const bHi = bLo + meta.widthC;
+      const isF = state.params.unit === 'F';
+      const pct = (meta.info.pdf[b] || 0) * 100;
+      const rangeLbl = isF
+        ? `${Math.round(cToF(bLo))}–${Math.round(cToF(bHi))} °F`
+        : `${bLo}–${bHi} °C`;
+      cv.title = `${rangeLbl} · ${pct.toFixed(1)}%`;
+      drawHistCanvas(meta.info, b);
+    };
+    $('dnaHist').onmousemove = inspectHistAt;
+    $('dnaHist').onclick = inspectHistAt;
+    $('dnaHist').onmouseleave = () => {
+      const cv = $('dnaHist');
+      cv.title = '';
+      if (cv._histMeta?.info) drawHistCanvas(cv._histMeta.info, -1);
+    };
+
     $('dnaMonthly').onclick = (e) => {
       if ($('dnaMonthly').dataset.failed && state.probe) {
         const q=state.probe;

@@ -1184,22 +1184,88 @@ export class CityCompareController {
     const { state, getBinConfig } = this.deps;
     const { ctx, W, H } = setupHiDpiCanvas(cv, 520, 175);
     const { BIN_MIN_C, BIN_WIDTH_C, N_BINS, BIN_CENTERS } = getBinConfig();
+    const isF = state.params.unit === 'F';
+    const cToF = (c) => (c * 9) / 5 + 32;
+    const fToC = (f) => ((f - 32) * 5) / 9;
+    const fmtDeg = (c) => (isF ? Math.round(cToF(c)) : (Number.isInteger(c) ? c : Number(c.toFixed(1))));
 
-    const padL = 16, padR = 14, padT = 12, padB = 22;
+    const maxBinC = BIN_MIN_C + N_BINS * BIN_WIDTH_C;
+    const scan = (thresh) => {
+      let lo = Infinity, hi = -Infinity;
+      for (const pr of profiles) {
+        if (!pr.pdf) continue;
+        for (let b = 0; b < N_BINS; b++) {
+          if (pr.pdf[b] >= thresh) {
+            const bLo = BIN_MIN_C + b * BIN_WIDTH_C;
+            if (bLo < lo) lo = bLo;
+            if (bLo + BIN_WIDTH_C > hi) hi = bLo + BIN_WIDTH_C;
+          }
+        }
+      }
+      return Number.isFinite(lo) ? [lo, hi] : null;
+    };
+    const found = scan(0.0015) || scan(1e-6) || [state.params.loC, state.params.hiC];
+    let lo = Math.min(found[0], state.params.loC) - 4;
+    let hi = Math.max(found[1], state.params.hiC) + 4;
+    if (hi - lo < 36) {
+      const mid = (lo + hi) * 0.5;
+      lo = mid - 18;
+      hi = mid + 18;
+    }
+    lo = Math.max(BIN_MIN_C, lo);
+    hi = Math.min(maxBinC, hi);
+
+    let minDispC = lo, maxDispC = hi;
+    const ticks = [];
+    const unit = isF ? '°F' : '°C';
+    if (isF) {
+      const loF = cToF(lo), hiF = cToF(hi);
+      const minF = cToF(BIN_MIN_C), maxF = cToF(maxBinC);
+      let stepF = 50, sLoF = 0, sHiF = 0;
+      for (const cand of [20, 30, 40, 50]) {
+        const a = Math.max(Math.ceil(minF / cand) * cand, Math.floor(loF / cand) * cand);
+        const b = Math.min(Math.floor(maxF / cand) * cand, Math.ceil(hiF / cand) * cand);
+        const cnt = Math.round((b - a) / cand) + 1;
+        stepF = cand; sLoF = a; sHiF = b;
+        if (cnt >= 4 && cnt <= 7) break;
+      }
+      minDispC = clamp(fToC(sLoF), BIN_MIN_C, maxBinC - BIN_WIDTH_C);
+      maxDispC = clamp(fToC(sHiF), minDispC + BIN_WIDTH_C, maxBinC);
+      for (let tf = sLoF; tf <= sHiF + 1e-6; tf += stepF) {
+        ticks.push({ c: fToC(tf), val: Math.round(tf) });
+      }
+    } else {
+      let step = 30, sLo = BIN_MIN_C, sHi = maxBinC;
+      for (const cand of [10, 15, 20, 30]) {
+        const a = Math.max(BIN_MIN_C, Math.floor(lo / cand) * cand);
+        const b = Math.min(maxBinC, Math.ceil(hi / cand) * cand);
+        const cnt = Math.floor((b - a) / cand) + 1;
+        step = cand; sLo = a; sHi = b;
+        if (cnt >= 4 && cnt <= 7) break;
+      }
+      minDispC = sLo; maxDispC = sHi;
+      const first = Math.ceil(sLo / step) * step;
+      for (let deg = first; deg <= sHi + 1e-6; deg += step) {
+        ticks.push({ c: deg, val: deg });
+      }
+    }
+
+    const padL = 16, padR = 16, padT = 18, padB = 22;
     const pw = Math.max(80, W - padL - padR);
     const ph = Math.max(48, H - padT - padB);
-
-    // Focus display range [-30, +46] °C unless significant density below -30°C
-    let minDispC = -27;
-    const anyExtremeCold = profiles.some((pr) => {
-      let coldMass = 0;
-      for (let b = 0; b < N_BINS; b++) if (BIN_CENTERS[b] < -27) coldMass += pr.pdf[b];
-      return coldMass > 0.04;
-    });
-    if (anyExtremeCold) minDispC = Math.max(BIN_MIN_C, -54);
-    const maxDispC = 48;
-    const spanC = maxDispC - minDispC;
+    const spanC = Math.max(1e-6, maxDispC - minDispC);
     const xOfC = (c) => padL + clamp((c - minDispC) / spanC, 0, 1) * pw;
+
+    // Faint vertical gridlines
+    ctx.strokeStyle = '#475e551f';
+    ctx.lineWidth = 1;
+    for (const tk of ticks) {
+      const tx = Math.round(xOfC(tk.c)) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(tx, padT);
+      ctx.lineTo(tx, padT + ph);
+      ctx.stroke();
+    }
 
     // Comfort band
     const xLo = xOfC(state.params.loC);
@@ -1213,11 +1279,28 @@ export class CityCompareController {
     ctx.moveTo(xHi, padT); ctx.lineTo(xHi, padT + ph);
     ctx.stroke();
 
-    // Baseline
-    ctx.strokeStyle = '#475e5540';
+    // Comfort band bound labels
+    ctx.fillStyle = '#175944';
+    ctx.font = 'bold 10px "Segoe UI", sans-serif';
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'center';
+    if (xHi - xLo < 38) {
+      ctx.fillText(`${fmtDeg(state.params.loC)}–${fmtDeg(state.params.hiC)}°`, clamp((xLo + xHi) * 0.5, padL + 22, W - padR - 22), 3);
+    } else {
+      ctx.fillText(`${fmtDeg(state.params.loC)}°`, clamp(xLo, padL + 12, W - padR - 12), 3);
+      ctx.fillText(`${fmtDeg(state.params.hiC)}°`, clamp(xHi, padL + 12, W - padR - 12), 3);
+    }
+
+    // Baseline & ticks
+    ctx.strokeStyle = '#475e5555';
     ctx.beginPath();
-    ctx.moveTo(padL, padT + ph);
-    ctx.lineTo(padL + pw, padT + ph);
+    ctx.moveTo(padL, padT + ph + 0.5);
+    ctx.lineTo(padL + pw, padT + ph + 0.5);
+    for (const tk of ticks) {
+      const tx = Math.round(xOfC(tk.c)) + 0.5;
+      ctx.moveTo(tx, padT + ph + 0.5);
+      ctx.lineTo(tx, padT + ph + 4);
+    }
     ctx.stroke();
 
     let maxP = 0.04;
@@ -1270,17 +1353,19 @@ export class CityCompareController {
       ctx.stroke();
     }
 
-    // X-axis ticks
-    const isF = state.params.unit === 'F';
-    const ticks = anyExtremeCold ? [-45, -30, -15, 0, 15, 30, 45] : [-20, -10, 0, 10, 20, 30, 40];
+    // Uniform X-axis ticks with unit suffix on rightmost tick
     ctx.font = '10px "Segoe UI", sans-serif';
     ctx.fillStyle = '#52615a';
-    ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    for (const deg of ticks) {
-      if (deg < minDispC || deg > maxDispC) continue;
-      const lbl = isF ? `${Math.round((deg * 9) / 5 + 32)}°F` : `${deg}°`;
-      ctx.fillText(lbl, xOfC(deg), padT + ph + 5);
+    for (let i = 0; i < ticks.length; i++) {
+      const tk = ticks[i];
+      const tx = xOfC(tk.c);
+      const isLast = i === ticks.length - 1;
+      const lbl = isLast ? `${tk.val}${unit}` : `${tk.val}°`;
+      if (tx < padL + 10) ctx.textAlign = 'left';
+      else if (tx > padL + pw - (isLast ? 22 : 12)) ctx.textAlign = 'right';
+      else ctx.textAlign = 'center';
+      ctx.fillText(lbl, clamp(tx, 4, W - 4), padT + ph + 6);
     }
   }
 
