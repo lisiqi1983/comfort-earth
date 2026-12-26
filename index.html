@@ -94,7 +94,7 @@
   <link rel="icon" href="icon.svg">
   <link rel="stylesheet" href="src/styles/styles.css?v=20261226">
   <meta name="theme-color" content="#f8f6ef">
-  <link rel="stylesheet" href="src/styles/explorer.css">
+  <link rel="stylesheet" href="src/styles/explorer.css?v=20261226b">
   <link rel="modulepreload" href="src/app/language.js">
   <style>html.i18n-pending body{visibility:hidden}</style>
   <script>
@@ -477,8 +477,8 @@
       <div class="rank-controls">
         <div class="rank-top-row">
           <div class="seg seg-compact" id="rankViewSwitch">
-            <button type="button" data-view="cities" class="on" data-i18n="view.cities">Cities</button>
-            <button type="button" data-view="countries" data-i18n="view.countries">Countries</button>
+            <button type="button" data-view="cities" class="on" aria-pressed="true" data-i18n="view.cities">Cities</button>
+            <button type="button" data-view="countries" aria-pressed="false" data-i18n="view.countries">Countries</button>
           </div>
           <button id="shareBoard" type="button" data-icon="link"></button>
           <button id="filterRanks" aria-expanded="false"><span data-icon="filter"></span><span data-ui="filters"></span></button><button type="button" class="mini-btn sort-btn" id="btnSortDir" data-i18n="btn.sortDesc" data-i18n-title="btn.sortTitle">High first</button>
@@ -490,7 +490,7 @@
           <label><span id="countryLabel"></span><select id="selGeoCountry" data-i18n-aria="aria.geoCountry" aria-label="Country or Territory"></select></label>
         </div>
         <div class="search-row">
-          <input type="search" id="citySearch" data-i18n-placeholder="search.placeholder" data-i18n-aria="search.placeholder" placeholder="Search city, Chinese, Spanish or country…" autocomplete="off">
+          <input type="search" id="citySearch" maxlength="128" data-i18n-placeholder="search.placeholder" data-i18n-aria="search.placeholder" placeholder="Search city, Chinese, Spanish or country…" autocomplete="off">
           <button id="resetFilters" class="mini-btn" data-i18n="btn.reset">Reset</button>
         </div>
         <div class="seg" id="cityRuleSwitch" style="width:100%">
@@ -774,6 +774,6 @@
   </div>
 </dialog>
 
-<script type="module" src="src/main.js?v=20261226"></script>
+<script type="module" src="src/main.js?v=20261226b"></script>
 </body>
 </html>

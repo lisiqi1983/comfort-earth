@@ -72,7 +72,7 @@ import { fetchGunzipJson } from '../data/shard_cache.js';
     if (uiLoads.has(norm)) return uiLoads.get(norm);
     const p = (async () => {
       try {
-        const resp = await fetch(`locales/${norm}.json`);
+        const resp = await fetch(`locales/${norm}.json?v=20261226b`);
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         const doc = await resp.json();
         uiDicts.set(norm, doc);
@@ -427,6 +427,13 @@ import { fetchGunzipJson } from '../data/shard_cache.js';
     searchBlobCache = new WeakMap();
   }
 
+  function countrySearchKey(c) {
+    const code = c.iso3;
+    const names = countries[code];
+    return searchKey([countryName(c), code, names?.['zh-Hans'], names?.en, names?.es]
+      .filter(Boolean).join('\0'));
+  }
+
   function citySearchBlob(c) {
     if (!c) return '';
     let blob = searchBlobCache.get(c);
@@ -501,6 +508,7 @@ import { fetchGunzipJson } from '../data/shard_cache.js';
     provinceName,
     cityDisplayName,
     countryName,
+    countrySearchKey,
     cleanCountryDisplay,
     citySearchBlob,
     searchKey,
@@ -528,6 +536,7 @@ import { fetchGunzipJson } from '../data/shard_cache.js';
     provinceName,
     cityDisplayName,
     countryName,
+    countrySearchKey,
     cleanCountryDisplay,
     citySearchBlob,
     searchKey,

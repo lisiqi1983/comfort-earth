@@ -7,7 +7,7 @@ import {TiledCdf} from '../../grid/tiled_cdf.mjs';
 import {centres,scopeOptions,subset,populationMin,cityIndex,cityMatcher} from './centres.js';
 import {shareLabels} from './percentages.js';
 import {fetchPointSeries} from '../data/rhythm.js';
-import {installExplorer, viewportInsets} from './explorer.js';
+import {installExplorer, viewportInsets} from './explorer.js?v=20261226b';
 /**
  * Main application controller for Global 3D Thermal Comfort Earth v2.
  * Supports top-of-leftDock 3-mode selector: 体感舒适 | 旅游 | 宜居,
@@ -411,7 +411,7 @@ export function initEarthApp(deps) {
       b.classList.toggle('on', b.dataset.method === p.method);
     }
 
-    $('rightPanelTitle').textContent = t('right.title.' + p.mode);
+    $('rightPanelTitle').textContent = rankTitle();
     $('legendLabel').textContent = t('legend.' + p.mode);
     $('rankColTitle').textContent = state.rankView === 'countries'
       ? t('rank.col.country')
@@ -535,6 +535,7 @@ export function initEarthApp(deps) {
     const cur = I18N.getLang();
     if ($('langSelect')) $('langSelect').value = cur;
     I18N.applyDom();
+    syncSortButton();
     scopeOptions($('selScope'),I18N.getLang(),state.scope);
     document.dispatchEvent(new Event('earth:lang'));
     populateMonthSelects();
@@ -793,9 +794,15 @@ export function initEarthApp(deps) {
     if (state.geoCountry !== 'all' && !counts.has(state.geoCountry)) {
       state.geoCountry = 'all';
     }
+    const number = new Intl.NumberFormat(lang).format;
     ctyEl.innerHTML = [
       `<option value="all">${escapeHtml(t('geo.allCountries', { n: isoRows.length }))}</option>`,
-      ...isoRows.map((r) => `<option value="${r.iso3}">${escapeHtml(r.name)} (${r.cnt})</option>`),
+      ...isoRows.map(r => {
+        const name = escapeHtml(r.name);
+        // A national count would be misleading when only the visible map qualifies.
+        const count = state.viewportOnly ? '' : ' (' + number(r.cnt) + ')';
+        return `<option value="${r.iso3}" data-name="${name}">${name}${count}</option>`;
+      }),
     ].join('');
     ctyEl.value = state.geoCountry;
   }
@@ -981,17 +988,21 @@ export function initEarthApp(deps) {
   function filterRankNames(resetScroll = true) {
     const {q,matches} = cityMatcher(I18N,state.search,state.catalogCities);
     const geoAndVp = state.scopedCities || [];
-    const filteredCities = q ? geoAndVp.filter(item => matches(item.city)) : geoAndVp;
+    const searchingCities = q && state.rankView === 'cities';
+    const filteredCities = searchingCities ? geoAndVp.filter(item => matches(item.city)) : geoAndVp;
     state.filtered = filteredCities;
-    state.filteredCountries = q
-      ? state.rankedCountries.filter((g) => {
-          return matches(g.bestCity.city);
-        })
+    state.filteredCountries = q && state.rankView === 'countries'
+      ? state.rankedCountries.filter(g => I18N.countrySearchKey(g.sampleCity).includes(q))
       : state.rankedCountries;
 
     state.gazetteerMatches = (q && filteredCities.length === 0 && state.rankView === 'cities') ? searchGazetteerFallback(matches) : [];
 
-    overlay.setSearchResults(q && filteredCities.length ? filteredCities : null);
+    let highlights = searchingCities ? filteredCities : null;
+    if (q && state.rankView === 'countries') {
+      const codes = new Set(state.filteredCountries.map(g => g.iso3));
+      highlights = geoAndVp.filter(item => codes.has(item.city.iso3));
+    }
+    overlay.setSearchResults(highlights?.length ? highlights : null);
     renderRankingRows(resetScroll);
   }
 
@@ -1016,10 +1027,25 @@ export function initEarthApp(deps) {
     </div>`;
   }
 
+  function rankTitle() {
+    const mode = state.params.mode;
+    return state.rankView === 'countries'
+      ? t('view.countries') + ' · ' + t('mode.' + mode)
+      : t('right.title.' + mode);
+  }
+
   function renderRankingRows(resetScroll = false) {
     updateExportState();
     document.dispatchEvent(new Event('earth:ranks'));
     const container = $('rankRows');
+    const search = $('citySearch');
+    const prompt = t(state.rankView === 'countries' ? 'rank.countrySearch' : 'search.placeholder');
+    if (search.placeholder !== prompt) {
+      search.placeholder = prompt;
+      search.setAttribute('aria-label', prompt);
+    }
+    $('rightDock').classList.toggle('has-query', Boolean(state.search.trim()));
+    const number = new Intl.NumberFormat(I18N.getLang()).format;
     const p = state.params;
     const isOutdoor = p.mode !== 'thermal';
     const textColFn = scoreToTextCss || scoreToCss;
@@ -1038,23 +1064,23 @@ export function initEarthApp(deps) {
             const coName = I18N.countryName(g.sampleCity);
             const bestName = I18N.cityName(g.bestCity.city);
             const sub = t('rank.countrySub', {
-              n: g.cityCount,
+              n: number(g.cityCount),
               best: bestName,
               bsc: g.bestCity.score.toFixed(1),
             });
             const altSub = t('rank.countryAlt', { mean: g.allMean.toFixed(1) });
-            const isSel = state.geoCountry === g.iso3;
-            return `<button type="button" class="r-row r-country-row${isSel ? ' selected' : ''}" data-iso3="${escapeHtml(g.iso3)}">
+            const action = t('rank.drill') + ' · ' + coName;
+            return `<button type="button" class="r-row r-country-row" data-iso3="${escapeHtml(g.iso3)}" title="${escapeHtml(action)}">
               <span class="r-rank">${g.rank}</span>
               <span class="r-info"><b>${escapeHtml(coName)}</b><small>${escapeHtml(sub)}</small></span>
               <span class="r-score"><b style="color:${colCss}">${g.score.toFixed(2)}</b><small>${escapeHtml(altSub)}</small></span>
             </button>`;
           })
           .join('');
-        $('rankCount').textContent = t('rank.countryCount', { shown: cItems.length, total: state.filteredCountries.length });
+        $('rankCount').textContent = t('rank.countryCount', { shown: number(cItems.length), total: number(state.filteredCountries.length) });
         $('btnMore').hidden = cItems.length >= state.filteredCountries.length;
       } else {
-        container.innerHTML = `<div class="rank-empty">${escapeHtml(t('rank.noMatch'))}</div>`;
+        container.innerHTML = `<div class="rank-empty">${escapeHtml(t(state.search.trim() ? 'rank.noCountry' : 'rank.emptyFiltered'))}</div>`;
         $('rankCount').textContent = t('rank.countryCount', { shown: 0, total: 0 });
         $('btnMore').hidden = true;
       }
@@ -1109,7 +1135,7 @@ export function initEarthApp(deps) {
         })
         .join('');
 
-      $('rankCount').textContent = t('rank.count', { shown: items.length, total: state.filtered.length });
+      $('rankCount').textContent = t('rank.count', { shown: number(items.length), total: number(state.filtered.length) });
       $('btnMore').hidden = items.length >= state.filtered.length;
     } else if (state.gazetteerMatches.length > 0) {
       const gList = state.gazetteerMatches;
@@ -2266,8 +2292,6 @@ export function initEarthApp(deps) {
     const rule = args.get('rule');
     selectModeRule(p.mode, ['max','all100','top30'].includes(rule) ? rule : undefined);
     state.sortDir = args.get('sort')==='asc' ? 'asc' : 'desc';
-    state.rankView = args.get('view')==='countries' ? 'countries' : 'cities';
-    for(const b of $('rankViewSwitch').children)b.classList.toggle('on',b.dataset.view===state.rankView);
     state.sharedFrame=readFrame(args);
     if(state.sharedFrame) {
       state.viewportOnly=true;
@@ -2276,10 +2300,14 @@ export function initEarthApp(deps) {
     }
     if (option('selGeoRegion','region')) state.geoRegion = args.get('region');
     populateGeoSelectors();
-    if (option('selGeoCountry','country')) state.geoCountry = $('selGeoCountry').value = args.get('country');
+    const country = option('selGeoCountry','country') ? args.get('country') : 'all';
+    setRankScope(args.get('view'), country);
+    if (args.get('board') === '1' && args.has('q')) {
+      const query = args.get('q').replace(/[\u0000-\u001f\u007f]/g, '').trim();
+      if (query.length <= $('citySearch').maxLength) state.search = $('citySearch').value = query;
+    }
     for (const b of document.querySelectorAll('[data-unit]')) b.classList.toggle('on', b.dataset.unit === p.unit);
-    $('btnSortDir').classList.toggle('asc', state.sortDir === 'asc');
-    $('btnSortDir').textContent = t(state.sortDir === 'asc' ? 'btn.sortAsc' : 'btn.sortDesc');
+    syncSortButton();
     clearActivePresets();
     const [group,key,presets]=p.mode==='thermal'?['thermalPresets','preset',THERMAL_PRESETS]:
       p.mode==='travel'?['travelPresets','tpreset',TRAVEL_PRESETS]:['livablePresets','lpreset',LIVABLE_PRESETS];
@@ -2303,17 +2331,32 @@ export function initEarthApp(deps) {
     return {week,restoreLocation};
   }
 
+  function syncSortButton() {
+    $('btnSortDir').classList.toggle('asc', state.sortDir === 'asc');
+    $('btnSortDir').textContent = t(state.sortDir === 'asc' ? 'btn.sortAsc' : 'btn.sortDesc');
+  }
+
+  // Choosing a single country opens its cities. A country comparison spans
+  // the active region, population threshold and optional map extent.
+  function setRankScope(view, country) {
+    state.rankView = view === 'countries' && country === 'all' ? 'countries' : 'cities';
+    state.geoCountry = $('selGeoCountry').value = country;
+    state.shownLimit = 60;
+    for (const b of $('rankViewSwitch').children) {
+      const active = b.dataset.view === state.rankView;
+      b.classList.toggle('on', active);
+      b.setAttribute('aria-pressed', String(active));
+    }
+  }
+
   function selectCountry(group) {
     if (!group) return;
-    state.geoCountry = group.iso3;
-    state.rankView = 'cities';
-    state.shownLimit = 60;
     state.search = $('citySearch').value = '';
-    for (const b of $('rankViewSwitch').children) b.classList.toggle('on', b.dataset.view === 'cities');
-    populateGeoSelectors();
+    setRankScope('cities', group.iso3);
     applyCityFilter(true);
+    // Moving the globe would change which cities qualify under a viewport filter.
     const best = group.bestCity?.city;
-    if (best) navigateTo(best.lat,best.lon,0.16,Math.max(engine3d.pitch,28),engine3d.heading,820);
+    if (best && !state.viewportOnly) navigateTo(best.lat,best.lon,0.16,Math.max(engine3d.pitch,28),engine3d.heading,820);
   }
 
   function bindUI() {
@@ -2712,19 +2755,22 @@ export function initEarthApp(deps) {
     // Ranking view, sort direction, viewport lock, geo filters, scale scope, rule, search, rows
     $('rankViewSwitch').onclick = (e) => {
       const btn = e.target.closest('[data-view]');
-      if (!btn) return;
-      state.rankView = btn.dataset.view;
+      if (!btn || state.rankView === btn.dataset.view) return;
+      const leavingCountry = state.geoCountry !== 'all';
+      if (leavingCountry) state.search = $('citySearch').value = '';
+      setRankScope(btn.dataset.view, 'all');
+      if (leavingCountry) {
+        applyCityFilter(true);
+        return;
+      }
       if (playingMonths && state.rankView==='countries') {
         state.rankedCountries = comfort.rankCountries(state.scopedCities, state.sortDir==='asc');
       }
-      state.shownLimit = 60;
-      for (const b of $('rankViewSwitch').children) b.classList.toggle('on', b === btn);
       filterRankNames();
     };
     $('btnSortDir').onclick = () => {
       state.sortDir = state.sortDir === 'desc' ? 'asc' : 'desc';
-      $('btnSortDir').classList.toggle('asc', state.sortDir === 'asc');
-      $('btnSortDir').textContent = t(state.sortDir === 'asc' ? 'btn.sortAsc' : 'btn.sortDesc');
+      syncSortButton();
       if (state.ranked.length > 0) {
         const asc = state.sortDir === 'asc';
         state.ranked.sort((a, b) => (asc ? (a.score - b.score) : (b.score - a.score)) || (b.city.pop_k - a.city.pop_k) || (a.city.id - b.city.id));
@@ -2746,10 +2792,14 @@ export function initEarthApp(deps) {
       state.viewportOnly = !state.viewportOnly;
       $('btnViewportOnly').classList.toggle('on', state.viewportOnly);
       state.shownLimit = 60;
+      populateGeoSelectors();
       applyCityFilter(true);
     };
     $('resetFilters').onclick = () => {
       const scopeChanged = state.scope !== 'all';
+      const sortChanged = state.sortDir !== 'desc';
+      state.sortDir = 'desc';
+      syncSortButton();
       state.geoRegion=state.geoCountry=state.scope='all';
       state.search=$('citySearch').value='';
       state.viewportOnly=false;
@@ -2758,7 +2808,7 @@ export function initEarthApp(deps) {
       $('btnViewportOnly').classList.remove('on');
       $('selScope').value='all';
       populateGeoSelectors();
-      if (scopeChanged && !state.ranksPending) refreshRanks();
+      if ((scopeChanged || sortChanged) && !state.ranksPending) refreshRanks();
       else applyCityFilter(true);
     };
     $('selGeoRegion').onchange = () => {
@@ -2769,8 +2819,9 @@ export function initEarthApp(deps) {
       applyCityFilter(true);
     };
     $('selGeoCountry').onchange = () => {
-      state.geoCountry = $('selGeoCountry').value;
-      state.shownLimit = 60;
+      const country = $('selGeoCountry').value;
+      if (state.rankView === 'countries' && country !== 'all') state.search = $('citySearch').value = '';
+      setRankScope(state.rankView, country);
       applyCityFilter(true);
     };
     $('cityRuleSwitch').onclick = (e) => {
@@ -3154,7 +3205,7 @@ export function initEarthApp(deps) {
   }
 
   window.__EARTH_V2__ = {
-    state, engine3d, comfort, overlay, recomputeAll, selectCityEntry, selectCountry,
+    state, engine3d, comfort, overlay, I18N, recomputeAll, selectCityEntry, selectCountry, rankTitle,
     switchMode, stopSeasonPlayback, startWeeklyPlayback, applyWeeklyFrame, pauseForDetails,
     applyLanguage, resetCurrentModeParams,
     get cityCompare() { return cityCompare; },

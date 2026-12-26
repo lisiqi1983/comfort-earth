@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 from playwright.sync_api import sync_playwright
 
 
-CASES = ('board', 'city', 'countries', 'viewport-wide', 'viewport-narrow', 'gazetteer', 'point',
+CASES = ('board', 'board-search', 'city', 'countries', 'viewport-wide', 'viewport-narrow', 'gazetteer', 'point',
          'comparison', 'zone', 'winter', 'week', 'travel', 'livable', 'living-default', 'travel-default')
 READY = """() => {
     const s = window.__EARTH_V2__?.state;
@@ -92,11 +92,23 @@ def choose_point(page):
 
 
 def prepare(page, case):
+    if case == 'board-search':
+        page.click('#rankViewSwitch [data-view=countries]')
+        page.select_option('#selGeoRegion', 'cont:AS')
+        page.click('#filterRanks')
+        page.fill('#citySearch', '中国')
+        page.click('#filterRanks')
+        return
     if case == 'board':
+        page.click('#rankViewSwitch [data-view=countries]')
         page.select_option('#selScope', 'major')
         page.select_option('#selGeoRegion', 'cont:AS')
         page.select_option('#selGeoCountry', 'MDV')
         assert page.evaluate("window.__EARTH_V2__.state.scopeCount===0")
+        assert page.is_disabled('#btnExport')
+        assert page.evaluate("window.__EARTH_V2__.state.rankView==='cities'")
+        page.click('#rankViewSwitch [data-view=countries]')
+        assert page.input_value('#selGeoCountry') == 'all'
         page.select_option('#selGeoCountry', 'CHN')
         return
     if case in ('viewport-wide', 'viewport-narrow'):
@@ -174,9 +186,19 @@ def prepare(page, case):
 def capture(page, case):
     comparison = case == 'comparison'
     page.wait_for_function(READY)
+    if case == 'board-search':
+        page.wait_for_selector('#citySearch')
+        assert page.input_value('#citySearch') == '中国'
+        data = page.evaluate(SNAPSHOT, False)
+        assert data['filters'][1:5] == ['countries','all','cont:AS','all']
+        assert page.locator('#rankRows [data-iso3]').count() == 1
+        assert page.locator('#rankRows [data-iso3=CHN]').count() == 1
+        assert len(data['countries']) == 48
+        return data
     if case == 'board':
         page.wait_for_selector('#selGeoCountry')
         data = page.evaluate(SNAPSHOT, False)
+        assert data['filters'][1:5] == ['cities','major','cont:AS','CHN']
         assert data['count'] == 78 and data['board'][0].startswith('8296:1:')
         return data
     page.wait_for_selector('#compareDialog[open]' if comparison else '#dnaCard')
@@ -220,7 +242,7 @@ def link_from(page, case):
         page.wait_for_function("document.querySelector('#posterDialog img')?.naturalWidth===1200")
         page.click('#posterDialog footer button:last-child')
     else:
-        page.click('#shareBoard' if case == 'board' else '#shareCity')
+        page.click('#shareBoard' if case in ('board','board-search') else '#shareCity')
     page.wait_for_function('Boolean(window.copiedLink)')
     url = page.evaluate('window.copiedLink')
     parsed = urlsplit(url)

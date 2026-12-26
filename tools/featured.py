@@ -123,7 +123,7 @@ def generate(browser, url):
     page.goto(url+'?lang=zh-Hans',wait_until='domcontentloaded')
     page.wait_for_function("window.__EARTH_V2__?.state.ranked.length===12140 && document.body.classList.contains('loaded')", timeout=90000)
     rows, lists = page.evaluate("""async ids => {
-      const a = __EARTH_V2__, s = a.state, I = (await import('./src/app/i18n.js')).EarthI18N;
+      const a = __EARTH_V2__, s = a.state, I = a.I18N;
       const get = id => s.rankedById.get(id);
       const waitSettled = async (pred) => {
         const deadline = Date.now() + 60000;

@@ -107,7 +107,38 @@ def exercise(browser, base, mobile, *, ui_only=False):
         hit("#modeSwitch [data-mode=thermal]")
         page.wait_for_function("!app.state.ranksPending && app.state.params.mode==='thermal'")
     panel("board")
+    # A country selection is a drill-down, even when starting on the country table.
+    hit("#rankViewSwitch [data-view=countries]")
+    page.select_option("#selGeoRegion", "cont:AS")
+    assert state("[s.filteredCountries.length, s.scopeCount]") == [48, 6980]
+    page.select_option("#selGeoCountry", "CHN")
+    page.wait_for_function("document.getElementById('listSummary').textContent.includes('2,109 座城市')")
+    assert state("[s.rankView, s.geoCountry, s.filtered.length]") == ["cities", "CHN", 2109]
+    assert page.locator("#rankViewSwitch [aria-pressed=true]").get_attribute("data-view") == "cities"
+    assert page.locator("#rankRows [data-cid]").count() == 60
+    assert state("s.filtered.slice(0,3).map(r=>r.city.zh)") == ["泸水", "丽江", "昆明"]
+    hit("#btnMore")
+    assert page.locator("#rankRows [data-cid]").count() == 120
+    hit("#btnExport")
+    assert "2,109" in page.inner_text("#exportScope")
+    hit("#exportClose")
+    hit("#rankViewSwitch [data-view=countries]")
+    assert state("[s.geoRegion,s.geoCountry,s.filteredCountries.length]") == ["cont:AS","all",48]
+    assert page.input_value("#selGeoCountry") == "all"
     hit("#filterRanks")
+    page.fill("#citySearch", "泸水")
+    assert state("s.filteredCountries.length") == 0
+    assert page.is_disabled("#btnExport")
+    page.fill("#citySearch", "CHN")
+    assert state("s.filteredCountries.map(c=>c.iso3)") == ["CHN"]
+    hit("#filterRanks")
+    assert page.is_visible("#citySearch")
+    hit("#rankRows [data-iso3=CHN]")
+    assert state("[s.rankView,s.geoCountry,s.search,s.filtered.length]") == ["cities","CHN","",2109]
+    hit("#filterRanks")
+    hit("#btnSortDir")
+    hit("#resetFilters")
+    assert state("[s.sortDir,s.geoCountry,s.geoRegion,s.filtered.length]") == ["desc","all","all",12140]
     page.evaluate("window.beforeSearch = app.overlay.quadtree")
     for query, expected in [("Ｋｕｎｍｉｎｇ", "昆明"), ("Xi An", "西安"), ("Xun Dian", "寻甸"), ("尋甸", "寻甸"), ("Kūn míng", "昆明")]:
         page.fill("#citySearch", query)
@@ -195,9 +226,9 @@ def exercise(browser, base, mobile, *, ui_only=False):
     # Check actual localized labels after switching from Chinese, including
     # an inherited gazetteer alias and an unrelated homonym in another province.
     assert page.evaluate("""async () => {
-        const I = (await import('./src/app/i18n.js')).EarthI18N;
-        const {findCities} = await import('./src/app/centres.js');
         const app = window.__EARTH_V2__;
+        const I = app.I18N;
+        const {findCities} = await import('./src/app/centres.js');
         await app.applyLanguage('en');
         const s = app.state, city = id => s.catalogById.get(id);
         return I.mapCityName(city(9940))==='Huaihua' && I.mapCityName(city(9300))==='Guiyang'

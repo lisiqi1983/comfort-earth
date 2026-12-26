@@ -94,6 +94,7 @@ export function installExplorer(app,I,places,selectGaz){
     }[I.getLang()]||'Population|Region|Country|All').split('|');
     $('scopeLabel').textContent=pop;
     $('regionLabel').textContent=area;
+    ui.countryLabel=nation;
     $('countryLabel').textContent=nation;
     ui.allCountries=all;
     $('shareBoard').title=ui.board+' · '+ui.share;
@@ -322,9 +323,10 @@ export function installExplorer(app,I,places,selectGaz){
     const p=s.params;
     tag.textContent=ui.climate+'  '+$('selYears').value.replace('-','–');
     const countries=s.rankView==='countries';
-    const entries=countries?s.rankedCountries:(s.scopedCities || s.ranked);
-    $('rightPanelTitle').textContent=$('peekTitle').textContent=I.t(countries?'view.countries':'right.title.'+p.mode);
-    $('peekCount').textContent=entries.length+(countries?'':' '+ui.cities);
+    const entries=countries?s.filteredCountries:s.filtered;
+    const number=n=>n.toLocaleString(I.getLang());
+    $('rightPanelTitle').textContent=$('peekTitle').textContent=app.rankTitle();
+    $('peekCount').textContent=number(entries.length)+(countries?'':' '+ui.cities);
     const top=entries.slice(0,3).map((x,i)=>{
       if(!countries)return row(x,i,true);
       const b=row({city:x.bestCity.city,rank:x.rank,score:x.score},i,true);
@@ -333,20 +335,28 @@ export function installExplorer(app,I,places,selectGaz){
       b.onclick=()=>{panel('board');app.selectCountry(x)};
       return b;
     });
-    $('podium').replaceChildren(...(top.length?top:[node('span','emptyPeek',I.t('rank.emptyFiltered'))]));
+    const empty=s.search.trim()?(countries?'rank.noCountry':'rank.noMatch'):'rank.emptyFiltered';
+    $('podium').replaceChildren(...(top.length?top:[node('span','emptyPeek',I.t(empty))]));
     const annual = $('selYears').value === '2006-2025' ? ui.year : $('selYears').value.replace('-','–');
     const period=(p.start===1&&p.end===12?annual:I.monthShort(p.start)+(p.start===p.end?'':'–'+I.monthShort(p.end)));
     const band=node('bdi','',$('bandReadout').textContent);
     band.dir='ltr';
     $('mobileParams').replaceChildren(period+'  ·  ',band);
-    const total=s.rankView==='cities'?s.scopeCount:s.rankedCountries.length;
     const country=$('selGeoCountry'), region=$('selGeoRegion');
     if(region.options.length)region.options[0].textContent=ui.world;
-    if(country.options.length)country.options[0].textContent=ui.allCountries;
-    const area=s.geoCountry!=='all'?country.selectedOptions[0]?.textContent?.replace(/ \(\d+\)$/,''):
+    if(country.options.length)country.options[0].textContent=countries?I.t('rank.pick'):ui.allCountries;
+    $('countryLabel').textContent=countries?I.t('rank.drill'):ui.countryLabel;
+    country.setAttribute('aria-label', countries?I.t('rank.drill')+' · '+I.t('aria.geoCountry'):I.t('aria.geoCountry'));
+    const area=s.geoCountry!=='all'?country.selectedOptions[0]?.dataset.name:
       s.geoRegion!=='all'?region.selectedOptions[0]?.textContent:ui.world;
-    const count=total.toLocaleString(I.getLang())+(countries?'':' '+ui.cities);
-    $('listSummary').textContent=[area,$('selScope').selectedOptions[0]?.title,count].filter(Boolean).join(' · ');
+    const cityTotal=countries?entries.reduce((n,g)=>n+g.cityCount,0):entries.length;
+    const stats = countries
+      ? [I.t('rank.countryTotal',{n:number(entries.length)}),I.t('rank.cityTotal',{n:number(cityTotal)})]
+      : [$('selScope').selectedOptions[0]?.title, s.gazetteerMatches.length
+        ? I.t('rank.gazTag')+' '+number(s.gazetteerMatches.length)
+        : I.t('rank.cityTotal',{n:number(cityTotal)})];
+    $('listSummary').textContent=[area,...stats,s.viewportOnly&&I.t('btn.viewport'),
+      s.sortDir==='asc'&&I.t('btn.sortAsc')].filter(Boolean).join(' · ');
     for(const selector of [country,region,$('selScope')]){
       selector.classList.toggle('selected',selector.value!=='all');
       selector.title=selector.selectedOptions[0]?.textContent||'';
@@ -373,7 +383,8 @@ export function installExplorer(app,I,places,selectGaz){
     url.searchParams.set('lang',I.getLang());
     const {entry,row,col,gazCity,zoneIdx,clickLatLon,demElev}=s.probe || {};
     const id=entry?.city?.id??gazCity?.id;
-    const target=board ? {board:1} : comparison ? {compare:s.compareList.map(x=>x.city?.id ??
+    // Only the explicit ranking link carries its visible filter in the URL fragment.
+    const target=board ? {board:1,q:s.search.trim()||null} : comparison ? {compare:s.compareList.map(x=>x.city?.id ??
       ['p',x.row,x.col,x.lat,x.lon,x.elevOverrideM??''].join(':')).join(',')} :
       id!=null ? {id,zone:zoneIdx} : {row,col,lat:clickLatLon?.[0],lon:clickLatLon?.[1],elev:demElev};
     const fields={v:1,...target,rule:s.cityRule,scope:s.scope,sort:s.sortDir,region:s.geoRegion,country:s.geoCountry,
