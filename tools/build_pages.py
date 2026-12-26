@@ -574,7 +574,7 @@ class Guide:
 <main>{self.hero(group)}{self.contents(group)}
 <section class="method"><h2>{self.t("分数怎么算？", "How scoring works")}</h2><p>{about}</p><p>{customize}</p>
 <p>© 2026 Comfort Earth · CC BY 4.0 · v23 · ERA5 / NASA POWER · UN WUP / GHS-WUP · Natural Earth
-<a href="/credits.html">{self.t("数据来源与许可", "Data credits and licences")} ↗</a></p></section>
+<a href="/credits.html?lang={LOCALES[self.lang]}">{self.t("数据来源与许可", "Data credits and licences")} ↗</a></p></section>
 </main><footer><a href="{self.home}">{self.directory} →</a>
 <a href="{self.app}">{self.t("打开交互地球", "Open the globe")} ↗</a></footer></body></html>
 """
@@ -687,7 +687,7 @@ class Guide:
 <section><h2>{self.t("更多场景榜单", "More global rankings")}</h2><ul class="pairs">{other_links}</ul></section>
 <section class="method"><h2>{self.t("数据与许可", "Data & licences")}</h2>
 <p>© 2026 Comfort Earth · CC BY 4.0 · v23 · {self.t("更新日期 2026-12-22", "Updated 2026-12-22")} · ERA5 / NASA POWER · UN WUP / GHS-WUP · SatPM · Natural Earth
-<a href="/credits.html">{self.t("数据来源与许可", "Data credits and licences")} ↗</a></p></section>
+<a href="/credits.html?lang={LOCALES[self.lang]}">{self.t("数据来源与许可", "Data credits and licences")} ↗</a></p></section>
 </main><footer><a href="{self.home}">{self.directory} →</a>
 <a href="{self.app}">{self.t("打开交互地球", "Open the globe")} ↗</a></footer></body></html>
 """

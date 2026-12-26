@@ -1,3 +1,4 @@
+import { LANGUAGES, SUPPORTED, LANG_META, normalizeLang, preferredLanguage, saveLanguage } from './language.js';
 import {fold} from './centres.js';
 /**
  * Modern 3-Layer 11-Language Localization Engine for Global 3D Climate Comfort Earth v2:
@@ -6,23 +7,6 @@ import {fold} from './centres.js';
  *   Layer 3: Language-specific display names for the city inventory and gazetteer (`data/locales_places/<lang>.json.gz`)
  */
 import { fetchGunzipJson } from '../data/shard_cache.js';
-
-  const STORAGE_KEY = 'earthv2.lang';
-  const LANGUAGES = [
-    { code: 'zh-Hans', label: '简体中文', dir: 'ltr' },
-    { code: 'zh-Hant', label: '繁體中文', dir: 'ltr' },
-    { code: 'en', label: 'English', dir: 'ltr' },
-    { code: 'es', label: 'Español', dir: 'ltr' },
-    { code: 'fr', label: 'Français', dir: 'ltr' },
-    { code: 'de', label: 'Deutsch', dir: 'ltr' },
-    { code: 'ja', label: '日本語', dir: 'ltr' },
-    { code: 'ko', label: '한국어', dir: 'ltr' },
-    { code: 'ar', label: 'العربية', dir: 'rtl' },
-    { code: 'pt', label: 'Português', dir: 'ltr' },
-    { code: 'ru', label: 'Русский', dir: 'ltr' },
-  ];
-  const SUPPORTED = LANGUAGES.map((l) => l.code);
-  const LANG_META = Object.fromEntries(LANGUAGES.map((l) => [l.code, l]));
 
   // Minimal boot fallback before JSON completes loading
   const BOOT_FALLBACK = {
@@ -81,38 +65,6 @@ import { fetchGunzipJson } from '../data/shard_cache.js';
   const intlNumCache = new Map();
   let localesPlacesDir = 'data/locales_places';
   const countries = Object.create(null);
-
-  function normalizeLang(raw) {
-    if (!raw) return null;
-    const s = String(raw).trim().toLowerCase().replaceAll('_', '-');
-    if (/^zh(?:-|$)/.test(s)) {
-      const tags = s.split('-');
-      if (tags.includes('hans')) return 'zh-Hans';
-      return tags.some(tag => ['hant','tw','hk','mo'].includes(tag)) ? 'zh-Hant' : 'zh-Hans';
-    }
-    for (const code of SUPPORTED) {
-      if (s === code.toLowerCase() || s.startsWith(code.toLowerCase() + '-')) return code;
-    }
-    return null;
-  }
-
-  function _resolveSavedLang() {
-    let pick = null;
-    try {
-      const qs = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('lang') : null;
-      pick = normalizeLang(qs) || normalizeLang(globalThis.localStorage?.getItem(STORAGE_KEY));
-    } catch {}
-    if (!pick && typeof navigator !== 'undefined') {
-      const langs = Array.isArray(navigator.languages) && navigator.languages.length
-        ? navigator.languages
-        : [navigator.language];
-      for (const raw of langs) {
-        pick = normalizeLang(raw);
-        if (pick) break;
-      }
-    }
-    return pick || 'en';
-  }
 
   async function loadLocaleJson(lang) {
     const norm = normalizeLang(lang) || 'en';
@@ -198,14 +150,14 @@ import { fetchGunzipJson } from '../data/shard_cache.js';
   }
 
   function initLang() {
-    curLang = _resolveSavedLang();
+    curLang = preferredLanguage();
     _applyHtmlLangAttrs(curLang, false);
     return curLang;
   }
 
   async function initLangAsync(rawLang = null, opts = null) {
     const mySeq = ++langSeq;
-    const norm = normalizeLang(rawLang) || _resolveSavedLang();
+    const norm = normalizeLang(rawLang) || preferredLanguage();
     const skipPlacePatch = Boolean(opts && opts.deferPlacePatch);
     await Promise.all([
       loadLocaleJson('en'),
@@ -230,7 +182,7 @@ import { fetchGunzipJson } from '../data/shard_cache.js';
     if (mySeq !== langSeq) return curLang;
     curLang = norm;
     searchBlobCache = new WeakMap();
-    try { globalThis.localStorage?.setItem(STORAGE_KEY, curLang); } catch {}
+    saveLanguage(curLang);
     _applyHtmlLangAttrs(curLang, true);
     return curLang;
   }
@@ -240,7 +192,7 @@ import { fetchGunzipJson } from '../data/shard_cache.js';
     const norm = normalizeLang(raw) || 'en';
     curLang = norm;
     searchBlobCache = new WeakMap();
-    try { globalThis.localStorage?.setItem(STORAGE_KEY, curLang); } catch {}
+    saveLanguage(curLang);
     _applyHtmlLangAttrs(curLang, true);
     return curLang;
   }

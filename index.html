@@ -95,6 +95,7 @@
   <link rel="stylesheet" href="src/styles/styles.css?v=20261226">
   <meta name="theme-color" content="#f8f6ef">
   <link rel="stylesheet" href="src/styles/explorer.css">
+  <link rel="modulepreload" href="src/app/language.js">
   <style>html.i18n-pending body{visibility:hidden}</style>
   <script>
   (function(){
@@ -123,6 +124,9 @@
     }
     pick=pick||'en';
     var d=document.documentElement;
+    document.addEventListener('earth:lang', function(){
+      document.getElementById('creditsLink').href='credits.html?lang='+d.lang;
+    });
     d.lang=pick;
     d.dir=pick==='ar'?'rtl':'ltr';
     if(pick!=='en'){
@@ -663,10 +667,10 @@
   <nav class="site-links">
     <a href="/zh/" lang="zh-Hans">城市气候指南</a>
     <a href="/en/" lang="en">City guides</a>
-    <a href="credits.html" target="_blank" rel="noopener" data-i18n="site.credits">Sources and privacy</a>
+    <a id="creditsLink" href="credits.html" target="_blank" rel="noopener" data-i18n="site.credits">Sources and privacy</a>
     <a href="https://github.com/lisiqi1983/comfort-earth" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
   </nav>
-  <p style="font-size:12.5px;line-height:1.5;color:#5a6b64;margin:0.5rem 0 0.75rem">© 2026 Comfort Earth contributors · Code: <a href="https://github.com/lisiqi1983/comfort-earth/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" style="color:inherit">MIT</a> · Derived data &amp; docs: <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" style="color:inherit">CC BY 4.0</a> · Upstream datasets retain their own terms.</p>
+  <p style="font-size:12.5px;line-height:1.5;color:#5a6b64;margin:0.5rem 0 0.75rem">© 2026 Comfort Earth contributors · <a href="https://github.com/lisiqi1983/comfort-earth/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" style="color:inherit">MIT</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" style="color:inherit">CC BY 4.0</a><br><span data-i18n="out.note">Project-owned statistics use CC BY 4.0. Credit sources, link licenses and note changes. Keep upstream credits and follow their individual terms.</span></p>
   <a class="viewer-download" id="helpViewer" href="vendor/gridfurl/0.1.0/GridFurl-0.1.0.html" download="GridFurl-0.1.0.html">
     <span data-i18n="out.viewerFull">Download offline data viewer</span><bdi dir="ltr">HTML · 105 KB</bdi>
   </a>

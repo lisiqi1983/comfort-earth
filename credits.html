@@ -1,58 +1,140 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sources and privacy · Comfort Earth</title><meta name="description" content="Data sources, open licences (MIT and CC BY 4.0), upstream dataset credits, and cookie-free privacy notice for Comfort Earth."><link rel="canonical" href="https://comfortearth.org/credits.html">
-<style>body{color-scheme:light;margin:40px auto 72px;padding:0 22px;max-width:760px;font:16px/1.65 system-ui;background:#fffef9;color:#212d29;overflow-wrap:anywhere}a{color:#175944}h2{font-size:20px;line-height:1.4;margin-top:36px}h1{font-family:Georgia,serif;line-height:1.18;font-size:clamp(26px,5vw,40px)}p{color:#364740}main{border-top:1px solid #d8e2d9;margin-top:40px}</style>
-<nav><a href="./">← Comfort Earth</a> &nbsp; <a href="https://github.com/lisiqi1983/comfort-earth" rel="noreferrer">GitHub</a></nav>
-<h1>Sources and privacy</h1>
-<p lang="zh-Hans">排名、搜索和导出在浏览器内完成。网站按需加载数据块。本站统计访问量、来源域名、设备类型、页面加载、界面语言、下载操作和服务错误。统计不使用 Cookie，不记录完整 IP、搜索词、所选城市或温区。每天更换密钥估算首页独立访客。</p>
-<p lang="zh-Hans">专题页会把链接中列入白名单的渠道标签（src 或 utm_source）传给站内专题和地球入口。本站按渠道汇总专题访问、入口点击、加载、选城、对比、调整温区、复制链接、保存海报、系统分享和下载次数。交互统计只发送固定类别，不发送网址、查询串、具体偏好或分享内容。开启浏览器的 DNT 或 GPC 后，页面不发送交互统计。下方列出数据来源和各自的许可条款。</p>
-<p>Rankings, search and exports run in your browser. The website requests data blocks as needed. It can store local preferences in your browser. We use first-party, cookie-free statistics. The server briefly processes the IP address and browser signature to estimate daily visitors with a daily keyed digest. It discards the original values from these statistics. No cross-day visitor identifier, search text, selected city, temperature range, full referring URL or query string is saved in the analytics database.</p>
-<p>Reports cover requests, errors, bytes, referring domains, device classes, page views, app readiness, UI languages and export actions. Static pages pass a fixed channel label from src or utm_source to links within the guide and to the globe. We aggregate guide visits, entry clicks, globe loads, city selections, comparisons, range adjustments, link copies, poster downloads, system shares and exports by channel. Event requests send fixed categories only and exclude personal settings and shared content.</p>
-<p>DNT and GPC disable optional client events. Daily visitor keys expire by the next reporting day. Anonymous recent activity is kept for up to seven days, aggregated reports for up to a year. Infrastructure providers can separately process requests for delivery and security. External links follow the destination's privacy policy.</p><main>
-<h2>Comfort Earth data and map credits</h2>
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sources and privacy · Comfort Earth</title>
+  <meta name="description" content="Where Comfort Earth gets its data, how to reuse it and what the site records.">
+  <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="https://comfortearth.org/credits.html">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="src/styles/credits.css">
+  <link rel="modulepreload" href="src/app/language.js">
+  <script>
+    // Give the preferred translation time to arrive without hiding the fallback indefinitely.
+    document.documentElement.classList.add('pending');
+    setTimeout(() => document.documentElement.classList.remove('pending'), 1000);
+  </script>
+  <script type="module" src="src/credits.js"></script>
+</head>
+<body>
+<header>
+  <a id="home" href="./" dir="ltr"><img src="icon.svg" width="34" height="34" alt="">Comfort <em>Earth</em></a>
+  <select id="langSelect" aria-label="Select language" hidden></select>
+</header>
+<main>
+  <h1 data-msg="title">Sources and privacy</h1>
+  <nav>
+    <a href="#data" data-msg="data">Data sources</a>
+    <a href="#reuse" data-msg="reuse">Reuse</a>
+    <a href="#privacy" data-msg="privacy">Privacy</a>
+  </nav>
+  <section id="data">
+    <h2 data-msg="data">Data sources</h2>
+    <p data-msg="intro">Our climate scores use 20 years of hourly weather data from 2006 to 2025. City populations refer to 2025.</p>
+    <dl>
+      <div><dt data-msg="weather">Weather and radiation</dt>
+        <dd data-msg="weatherInfo">Hourly weather and solar radiation are combined to estimate how hot or cold it feels outdoors (UTCI).</dd>
+        <dd><a href="https://doi.org/10.24381/cds.adbb2d47">ERA5</a> · <a href="https://power.larc.nasa.gov/docs/methodology/data/derived/syn1deg/">NASA POWER / CERES</a></dd></div>
+      <div><dt data-msg="air">Air quality</dt>
+        <dd data-msg="airInfo">The Living score uses average fine particle levels (PM2.5) for 2020–2024.</dd>
+        <dd><a href="https://www.satpm.org/v6-gl-03">SatPM V6.GL.03</a></dd></div>
+      <div><dt data-msg="cities">Cities and population</dt>
+        <dd data-msg="citiesInfo">Urban footprints and population grids determine how much each area contributes to a city’s score.</dd>
+        <dd><a href="https://population.un.org/wup/downloads">UN WUP 2025</a> · <a href="https://human-settlement.emergency.copernicus.eu/datasets.php">JRC GHS-WUP</a></dd></div>
+      <div><dt data-msg="terrain">Elevation and terrain</dt>
+        <dd data-msg="terrainInfo">Elevation data shapes the 3D terrain and feeds into the altitude adjustment for Travel and Living.</dd>
+        <dd><a href="https://registry.opendata.aws/terrain-tiles/">Mapzen Terrain Tiles</a></dd></div>
+      <div><dt data-msg="water">Water and basemaps</dt>
+        <dd data-msg="waterInfo">The shorelines reflect the 2021 land cover map. Water colours and shading are illustrative. These layers do not affect scores.</dd>
+        <dd><a href="https://esa-worldcover.org/en/data-access">ESA WorldCover</a> · <a href="https://www.hydrosheds.org/products/hydrolakes">HydroLAKES</a> · <a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/">NASA Blue Marble</a></dd></div>
+      <div><dt data-msg="places">Names and time zones</dt>
+        <dd data-msg="placesInfo">Time zones set local hours. Display names may describe the surrounding area. Use the original city ID to join datasets.</dd>
+        <dd><a href="https://www.geonames.org/">GeoNames</a> · <a href="https://www.naturalearthdata.com/about/terms-of-use/">Natural Earth</a> · <a href="https://github.com/evansiroky/timezone-boundary-builder">Time Zone Boundary Builder</a></dd></div>
+    </dl>
+  </section>
+  <section id="reuse">
+    <h2 data-msg="reuse">Reuse</h2>
+    <ul>
+      <li><span data-msg="code">Source code</span> · <a href="https://github.com/lisiqi1983/comfort-earth/blob/main/LICENSE">MIT</a></li>
+      <li><span data-msg="owned">Our derived statistics and original documentation</span> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></li>
+    </ul>
+    <p data-msg="cite">Credit Comfort Earth contributors, cite data version v23 and the original sources, link the licences and describe any changes. When redistributing data, keep the notices below and follow each provider’s terms.</p>
+    <details id="notices">
+      <summary data-msg="notices">Full credits and licence notices (English)</summary>
+      <div lang="en" dir="ltr" class="original">
+<h3>Comfort Earth data and map credits</h3>
 <p>Data release v23 covers 2006–2025. Please cite Comfort Earth contributors, the version and
 the upstream datasets used. Include these notices when redistributing the data.
 Indicate modifications. Each upstream dataset retains its own terms.
 Project-owned derived data and original documentation are available under
 <a rel="noreferrer" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. No warranty or endorsement is implied.</p>
-<h2>Comfort Earth contributors</h2>
+<h3>Comfort Earth contributors</h3>
 <p><a rel="noreferrer" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
 <p>Original ranking compilation, derived statistics and documentation, to the extent owned by the contributors. Retain notices, credit the authors, link the license and indicate changes. Third-party material retains its own terms. No endorsement or warranty.</p>
-<h2>UN DESA, Population Division. World Urbanization Prospects 2025, Online Data, F21. © 2025 United Nations</h2>
+<h3>UN DESA, Population Division. World Urbanization Prospects 2025, Online Data, F21. © 2025 United Nations</h3>
 <p><a rel="noreferrer" href="https://creativecommons.org/licenses/by/3.0/igo/">CC BY 3.0 IGO</a></p>
-<p>Selected and joined urban centre identifiers, names, coordinates and 2025 populations. Names and groupings may differ from the source. https://population.un.org/wup/downloads · https://population.un.org/wup/assets/Publications/undesa_pd_2025_faq_wup25.pdf</p>
-<h2>Schiavina et al. (2025), European Commission, Joint Research Centre. GHS-WUP-MTUC and GHS-WUP-POP R2025A. © European Union</h2>
+<p>Selected and joined urban centre identifiers, names, coordinates and 2025 populations. Names and groupings may differ from the source. <a rel="noreferrer" href="https://population.un.org/wup/downloads">https://population.un.org/wup/downloads</a> · <a rel="noreferrer" href="https://population.un.org/wup/assets/Publications/undesa_pd_2025_faq_wup25.pdf">https://population.un.org/wup/assets/Publications/undesa_pd_2025_faq_wup25.pdf</a></p>
+<h3>Schiavina et al. (2025), European Commission, Joint Research Centre. GHS-WUP-MTUC and GHS-WUP-POP R2025A. © European Union</h3>
 <p><a rel="noreferrer" href="https://human-settlement.emergency.copernicus.eu/datasets.php">Acknowledge the source</a></p>
-<p>2025 urban footprints and population cells aggregated to 0.25° zones and normalized per city. UC_STATS supplements F21 for IDs 1483 and 3606. https://doi.org/10.2905/1ea967e5-bedc-4cf3-a0b0-3851742ee7e2 · https://doi.org/10.2905/adba95af-db56-4569-acd3-9513201eba30</p>
-<h2>Copernicus Climate Change Service (C3S), ERA5 hourly single levels, © ECMWF 2026, via Open-Meteo on AWS</h2>
+<p>2025 urban footprints and population cells aggregated to 0.25° zones and normalized per city. UC_STATS supplements F21 for IDs 1483 and 3606. <a rel="noreferrer" href="https://doi.org/10.2905/1ea967e5-bedc-4cf3-a0b0-3851742ee7e2">https://doi.org/10.2905/1ea967e5-bedc-4cf3-a0b0-3851742ee7e2</a> · <a rel="noreferrer" href="https://doi.org/10.2905/adba95af-db56-4569-acd3-9513201eba30">https://doi.org/10.2905/adba95af-db56-4569-acd3-9513201eba30</a></p>
+<h3>Copernicus Climate Change Service (C3S), ERA5 hourly single levels, © ECMWF 2026, via Open-Meteo on AWS</h3>
 <p><a rel="noreferrer" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
-<p>Modified Copernicus Climate Change Service information retrieved in 2026. Weather variables converted to UTCI distributions and outdoor indices. European Commission and ECMWF accept no responsibility for how these results are used. https://doi.org/10.24381/cds.adbb2d47 · https://registry.opendata.aws/open-meteo/</p>
-<h2>NASA Langley Research Center, POWER project, funded by the NASA Earth Science Division</h2>
+<p>Modified Copernicus Climate Change Service information retrieved in 2026. Weather variables converted to UTCI distributions and outdoor indices. European Commission and ECMWF accept no responsibility for how these results are used. <a rel="noreferrer" href="https://doi.org/10.24381/cds.adbb2d47">https://doi.org/10.24381/cds.adbb2d47</a> · <a rel="noreferrer" href="https://registry.opendata.aws/open-meteo/">https://registry.opendata.aws/open-meteo/</a></p>
+<h3>NASA Langley Research Center, POWER project, funded by the NASA Earth Science Division</h3>
 <p><a rel="noreferrer" href="https://power.larc.nasa.gov/docs/referencing/">POWER acknowledgement</a></p>
-<p>Prediction Of Worldwide Energy Resources, CERES SYN1deg hourly radiation. Radiation fluxes transformed for UTCI. https://power.larc.nasa.gov/docs/methodology/data/derived/syn1deg/</p>
-<h2>Washington University in St. Louis, SatPM V6.GL.03. Shen, Li, van Donkelaar, Jacobs, Wang &amp; Martin (2024)</h2>
+<p>Prediction Of Worldwide Energy Resources, CERES SYN1deg hourly radiation. Radiation fluxes transformed for UTCI. <a rel="noreferrer" href="https://power.larc.nasa.gov/docs/methodology/data/derived/syn1deg/">https://power.larc.nasa.gov/docs/methodology/data/derived/syn1deg/</a></p>
+<h3>Washington University in St. Louis, SatPM V6.GL.03. Shen, Li, van Donkelaar, Jacobs, Wang &amp; Martin (2024)</h3>
 <p><a rel="noreferrer" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
-<p>Annual PM2.5 estimates averaged over 2020–2024, mapped to grid cells, aggregated and used for air scoring. https://www.satpm.org/v6-gl-03 · https://doi.org/10.1021/acsestair.3c00054</p>
-<h2>Mapzen Terrain Tiles and contributing providers</h2>
+<p>Annual PM2.5 estimates averaged over 2020–2024, mapped to grid cells, aggregated and used for air scoring. <a rel="noreferrer" href="https://www.satpm.org/v6-gl-03">https://www.satpm.org/v6-gl-03</a> · <a rel="noreferrer" href="https://doi.org/10.1021/acsestair.3c00054">https://doi.org/10.1021/acsestair.3c00054</a></p>
+<h3>Mapzen Terrain Tiles and contributing providers</h3>
 <p><a rel="noreferrer" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Provider-specific terms</a></p>
-<p>Elevation sampled and aggregated for altitude adjustment. https://registry.opendata.aws/terrain-tiles/ · USGS 3DEP, GMTED2010, SRTM · NOAA ETOPO1 · EU-funded Copernicus EU-DEM · ArcticDEM from DigitalGlobe imagery, NSF awards 1043681, 1559691, 1542736.</p>
-<h2>Terrain Tiles regional credits</h2>
+<p>Elevation sampled and aggregated for altitude adjustment. <a rel="noreferrer" href="https://registry.opendata.aws/terrain-tiles/">https://registry.opendata.aws/terrain-tiles/</a> · USGS 3DEP, GMTED2010, SRTM · NOAA ETOPO1 · EU-funded Copernicus EU-DEM · ArcticDEM from DigitalGlobe imagery, NSF awards 1043681, 1559691, 1542736.</p>
+<h3>Terrain Tiles regional credits</h3>
 <p><a rel="noreferrer" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Provider-specific terms</a></p>
 <p>© Commonwealth of Australia (Geoscience Australia) 2017 · © offene Daten Österreichs DGM · Open Government Licence – Canada · INEGI Mexican continental relief 2016 · © 2011 LINZ &amp; New Zealand Government, all rights reserved · © Kartverket · © Environment Agency copyright and/or database right 2015, all rights reserved.</p>
-<h2>Time zone assignments via timezonefinder and timezone-boundary-builder, © OpenStreetMap contributors</h2>
+<h3>Time zone assignments via timezonefinder and timezone-boundary-builder, © OpenStreetMap contributors</h3>
 <p><a rel="noreferrer" href="https://www.openstreetmap.org/copyright">Boundary data under ODbL 1.0</a></p>
-<p>Used to determine local hours. No time zone database or polygons included. https://github.com/evansiroky/timezone-boundary-builder · https://opendatacommons.org/licenses/odbl/1-0/</p>
-<h2>GeoNames and Natural Earth</h2>
+<p>Used to determine local hours. No time zone database or polygons included. <a rel="noreferrer" href="https://github.com/evansiroky/timezone-boundary-builder">https://github.com/evansiroky/timezone-boundary-builder</a> · <a rel="noreferrer" href="https://opendatacommons.org/licenses/odbl/1-0/">https://opendatacommons.org/licenses/odbl/1-0/</a></p>
+<h3>GeoNames and Natural Earth</h3>
 <p><a rel="noreferrer" href="https://www.geonames.org/export/">GeoNames CC BY 4.0 · Natural Earth public domain</a></p>
-<p>Place labels matched, selected and localized for display. Original administrative gazetteer coordinates and polygons excluded. https://creativecommons.org/licenses/by/4.0/ · https://www.naturalearthdata.com/about/terms-of-use/</p>
-<h2>Map layers</h2>
+<p>Place labels matched, selected and localized for display. Original administrative gazetteer coordinates and polygons excluded. <a rel="noreferrer" href="https://creativecommons.org/licenses/by/4.0/">https://creativecommons.org/licenses/by/4.0/</a> · <a rel="noreferrer" href="https://www.naturalearthdata.com/about/terms-of-use/">https://www.naturalearthdata.com/about/terms-of-use/</a></p>
+<h3>Map layers</h3>
 <p><a rel="noreferrer" href="https://esa-worldcover.org/en/data-access">ESA WorldCover 2021 v200</a>, <a rel="noreferrer" href="https://doi.org/10.5281/zenodo.7254221">Zanaga et al. (2022)</a>, <a rel="noreferrer" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Permanent water extracted from Map overviews, compressed offline and shaded in the browser. © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. Banks reflect the 2021 classification. Water colours and apparent depth are illustrative.</p>
 <p><a rel="noreferrer" href="https://www.naturalearthdata.com/about/terms-of-use/">Natural Earth</a>, public domain. Land, boundaries, hydrography, glaciers, places and translations selected, simplified or resampled for the globe. Labels and boundaries are for visualization only.</p>
 <p><a rel="noreferrer" href="https://www.hydrosheds.org/products/hydrolakes">HydroLAKES v1.0</a>, Messager, Lehner, Grill, Nedeva &amp; Schmitt (2016), <a rel="noreferrer" href="https://doi.org/10.1038/ncomms13603">doi:10.1038/ncomms13603</a>. Lake outlines filtered, simplified and quantized under <a rel="noreferrer" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
 <p>NASA Earth Observatory, <a rel="noreferrer" href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/">Blue Marble Next Generation</a>, Reto Stöckli, NASA Goddard Space Flight Center. August 2004 background with topography and bathymetry, resized and re-encoded. <a rel="noreferrer" href="https://www.nasa.gov/nasa-brand-center/images-and-media/">NASA media guidelines</a>.</p>
 <p><a rel="noreferrer" href="https://registry.opendata.aws/terrain-tiles/">Mapzen Terrain Tiles</a> resampled and encoded in GridFurl and the base DEM for 3D display. <a rel="noreferrer" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Provider notices</a> and <a rel="noreferrer" href="https://github.com/tilezen/joerd/blob/master/docs/data-sources.md">individual sources</a> apply. Includes continental relief from INEGI, global USGS data, NOAA ETOPO1 and Copernicus EU-DEM. ArcticDEM products were created using DigitalGlobe images with NSF support. New Zealand elevations include Crown material © 2011 Land Information New Zealand and the New Zealand Government. Canada includes information under the Open Government Licence – Canada. See regional credits above.</p>
 <p>The city data pack includes a separate search gazetteer derived from Natural Earth and GeoNames. The in-app exports omit the basemap and the full gazetteer.</p>
-<h2>Localized names</h2>
+<h3>Localized names</h3>
 <p>Additional place names and translations from <a href="https://www.geonames.org/">GeoNames</a>
 (cities500, CN and alternateNamesV2), <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
 Names were matched to urban centres, shortened, converted between scripts and reviewed.
 See the <a href="https://github.com/lisiqi1983/comfort-earth/blob/main/SOURCES.md">data credits</a>
-for details. Names can refer to a surrounding area. Use the source ID for joins.</p></main><footer style="border-top:1px solid #d8e2d9;margin-top:40px;padding-top:18px;font-size:13.5px;color:#5a6b64">© 2026 Comfort Earth contributors · Code: <a href="https://github.com/lisiqi1983/comfort-earth/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a> · Original derived data &amp; documentation: <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · Third-party datasets retain their own licences and copyrights.</footer></html>
+for details. Names can refer to a surrounding area. Use the source ID for joins.</p>
+      </div>
+    </details>
+  </section>
+  <section id="privacy">
+    <h2 data-msg="privacy">Privacy</h2>
+    <p data-msg="local">Rankings, searches and exports run in your browser. It downloads data as needed and can save your preferences locally.</p>
+    <h3 data-msg="stats">What we count</h3>
+    <p data-msg="visits">Our analytics use no cookies. To estimate daily visitors to the home page, the server briefly processes the IP address and browser signature using a key that changes daily. The analytics database keeps neither original value nor any identifier that tracks visitors across days.</p>
+    <p data-msg="excluded">We do not store search terms, selected cities, temperature ranges, full referrer URLs or query strings in our analytics.</p>
+    <details>
+      <summary data-msg="events">Usage and traffic sources</summary>
+      <p data-msg="reports">We count requests, errors, bytes transferred, page views, referring domains, device types, app loads, interface languages and exports.</p>
+      <p data-msg="channels">Guide pages pass approved channel labels from src or utm_source to other guides and the globe. We group guide visits, entry clicks, loads, city selections, comparisons, range changes, link copies, poster saves, shares and downloads by channel. Events report only fixed categories, never your settings or shared content.</p>
+    </details>
+    <h3 data-msg="control">Privacy controls and retention</h3>
+    <p data-msg="limits">Do Not Track (DNT) or Global Privacy Control (GPC) disables optional browser events. Daily identifiers expire by the next reporting day. We keep anonymous activity for up to 7 days and aggregate reports for up to 365 days.</p>
+    <p data-msg="providers">Infrastructure providers may process requests separately for delivery and security. External sites have their own privacy policies.</p>
+  </section>
+</main>
+<footer>
+  <a href="./" id="back" data-msg="back">Back to the globe</a>
+  <a href="https://github.com/lisiqi1983/comfort-earth" dir="ltr">GitHub ↗</a>
+  <small dir="ltr">© 2026 Comfort Earth contributors</small>
+</footer>
+</body>
+</html>
