@@ -22,8 +22,8 @@ import { GlobeOverlay } from './render/overlay_2d.js';
 
 import { GeoTaxonomy } from './app/geo_taxonomy.js';
 import { EarthI18N } from './app/i18n.js';
-import { CityCompareController } from './app/city_compare.js';
-import { initEarthApp } from './app/app.js';
+import { CityCompareController } from './app/city_compare.js?v=20261226';
+import { initEarthApp } from './app/app.js?v=20261226';
 
 try {
   document.querySelector('.hud-legend .ramp').style.backgroundImage = SCORE_GRADIENT;
